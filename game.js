@@ -43,6 +43,10 @@ function au(){
 function snd(f,d,type,v,slide){if(muted||!AC)return;try{const t=AC.currentTime,o=AC.createOscillator(),n=AC.createGain();
   o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
   n.gain.setValueAtTime(v||.06,t);n.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(n);n.connect(AC.destination);o.start();o.stop(t+d);}catch(e){}}
+function whistle(){
+  snd(2850,0.14,'sine',0.08,120);
+  setTimeout(()=>snd(2950,0.18,'sine',0.08,-80),90);
+}
 
 // Nhạc nền ngắn cho intro (~5.2 giây = 314 frame ở 60fps), không bỏ qua được
 const INTRO_FRAMES=314;
@@ -72,14 +76,14 @@ window.addEventListener('load',tryAutoIntroAudio);
 const BOMB_IDLE=40,BOMB_ACT=48;
 
 // ===== TRẠNG THÁI =====
-let scene='intro',introT=0,lv=0,gold=150,sel='str',pl=[],zs=[],shots=[],balls=[],parts=[],txts=[],cds={},btns=[];
+let scene='intro',introT=0,lv=0,gold=150,sel='str',removeMode=false,pl=[],zs=[],shots=[],balls=[],parts=[],txts=[],cds={},btns=[];
 let frame=0,skyT=0,spawnT=0,spawned=0,killed=0,bigDone=false,paused=false,notice='',noticeT=0,shake=0;
 const rnd=Math.random;let rings=[];
 function say(m){notice=m;noticeT=110}
-function start(i){lv=i;scene='play';gold=150;sel='str';pl=[];zs=[];shots=[];balls=[];parts=[];txts=[];rings=[];
+function start(i){lv=i;scene='play';gold=150;sel='str';removeMode=false;pl=[];zs=[];shots=[];balls=[];parts=[];txts=[];rings=[];
   ORDER.forEach(k=>cds[k]=0);frame=0;skyT=0;spawnT=600;spawned=0;killed=0;bigDone=false;paused=false;shake=0;say('Màn '+(i+1)+': sẵn sàng!');}
-function win(){scene='win';if(lv<4&&sv.unlocked<lv+2){sv.unlocked=lv+2;save();}[523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.1),i*150));}
-function lose(){if(scene!=='play')return;scene='lose';snd(200,.7,'sawtooth',.1,-150);}
+function win(){scene='win';removeMode=false;if(lv<4&&sv.unlocked<lv+2){sv.unlocked=lv+2;save();}[523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.1),i*150));}
+function lose(){if(scene!=='play')return;scene='lose';removeMode=false;snd(200,.7,'sawtooth',.1,-150);}
 
 // ===== HÀNH ĐỘNG =====
 function mkBall(x,y,ty){balls.push({x,y,ty,t:0,life:600,fall:true})}
@@ -87,7 +91,19 @@ function burst(x,y,col,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(rnd()-.5)*6,vy
 function collect(x,y){for(let i=balls.length-1;i>=0;i--){const b=balls[i];
   if(Math.hypot(x-b.x,y-b.y)<42){gold+=25;txts.push({x:b.x,y:b.y,l:50,s:'+25'});burst(b.x,b.y,'#ffd23d',8);snd(660,.12,'sine',.08,400);balls.splice(i,1);return true;}}return false;}
 function getPl(r,col){return pl.find(p=>p.row===r&&p.col===col&&p.hp>0)}
+function removeAt(r,col){
+  if(r<0||r>=ROWS||col<0||col>=COLS)return;
+  const idx=pl.findIndex(p=>p.row===r&&p.col===col&&p.hp>0);
+  if(idx===-1)return say('Ô này không có cầu thủ!');
+  const p=pl[idx],px=p.col*CELL+50,py=TOP+p.row*CELL+50;
+  pl.splice(idx,1);
+  burst(px,py,'#e52521',14);
+  txts.push({x:px,y:py-10,l:55,s:'THẺ ĐỎ!'});
+  whistle();
+  removeMode=false;
+}
 function plantAt(r,col){if(r<0||r>=ROWS||col<0||col>=COLS)return;
+  if(removeMode){removeAt(r,col);return;}
   if(getPl(r,col))return say('Ô này đã có cầu thủ!');
   const d=PL[sel];if(cds[sel]>0)return say('Đang hồi chiêu!');if(gold<d.cost)return say('Không đủ bóng vàng!');
   gold-=d.cost;cds[sel]=d.cd;pl.push({k:sel,row:r,col,hp:d.hp,t:0,anim:0,hit:0,pop:.3,fuse:60});snd(330,.08,'triangle',.08);}
@@ -148,6 +164,30 @@ function goldBallV(x,y,r,a){g.save();g.translate(x,y);g.rotate(a||0);g.fillStyle
 function inRect(x,y,a,b,w,h){return x>=a&&x<=a+w&&y>=b&&y<=b+h}
 function btn(x,y,w,h,label,fn,col){g.fillStyle=col||'#e9c747';rr(x,y,w,h,12);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();
   text(label,x+w/2,y+h/2,Math.min(26,h*.4),'#222');btns.push({x,y,w,h,fn});}
+
+function drawRedCardBtn(x,y,w,h,active){
+  g.fillStyle=active?'#7a1c1c':'#5c3d22';
+  rr(x,y,w,h,8);g.fill();
+  g.strokeStyle=active?'#ffdf6b':'#c9a66b';
+  g.lineWidth=active?3:2;g.stroke();
+
+  g.save();
+  g.translate(x+w/2,y+h/2-(active?6:0));
+  g.rotate(active?-0.18:-0.1);
+
+  g.fillStyle='rgba(0,0,0,0.35)';
+  rr(-11,-15,24,34,4);g.fill();
+
+  g.fillStyle='#e52521';
+  rr(-13,-17,24,34,4);g.fill();
+  g.strokeStyle='#ffffff';g.lineWidth=2;g.stroke();
+
+  g.fillStyle='rgba(255,255,255,0.25)';
+  rr(-10,-14,7,16,2);g.fill();
+  g.restore();
+
+  if(active)text('HỦY',x+w/2,y+h-10,11,'#ffdf6b');
+}
 
 // ===== VẼ INTRO (không bỏ qua được) =====
 function drawIntro(){
@@ -269,6 +309,10 @@ function drawWorld(){
     for(const p of pl)if(p.row===r){drawPlayer(p.k,p.col*CELL+50,TOP+r*CELL+55,.95,p);
       g.fillStyle='#333';g.fillRect(p.col*CELL+25,TOP+r*CELL+92,50,5);g.fillStyle='#48d348';g.fillRect(p.col*CELL+25,TOP+r*CELL+92,50*Math.max(0,p.hp/PL[p.k].hp),5);}
     for(const z of zs)if(z.row===r)drawZ(z);}
+  if(removeMode){
+    g.strokeStyle='rgba(229,37,33,0.9)';g.lineWidth=3;
+    for(const p of pl){rr(p.col*CELL+8,TOP+p.row*CELL+8,CELL-16,CELL-16,10);g.stroke();}
+  }
   for(const s of shots){const y=TOP+s.row*CELL+50;g.save();g.translate(s.x,y);if(s.ice||!ok(SP.it))g.rotate(s.a);
     if(ok(SP.it)){if(s.ice)g.drawImage(SP.it,128,0,64,64,-22,-22,44,44);else g.drawImage(SP.it,64,0,64,64,-47,-27,64,64);}else{g.fillStyle=s.ice?'#9fdcff':'#fff';g.strokeStyle='#222';g.lineWidth=2;g.beginPath();g.arc(0,0,9,0,7);g.fill();g.stroke();}
     if(!ok(SP.it)){g.fillStyle='#222';g.beginPath();g.arc(3,2,3,0,7);g.fill();}g.restore();}
@@ -281,22 +325,39 @@ function drawWorld(){
 
 function drawBar(){
   if(ok(SP.bn))g.drawImage(SP.bn,0,0,W,TOP);else{g.fillStyle='#4a3018';g.fillRect(0,0,W,TOP);g.fillStyle='#7a4f27';g.fillRect(0,78,W,16);g.fillStyle='#5b3a1c';g.fillRect(0,94,W,6);}
-  ORDER.forEach((k,i)=>{const x=10+i*104,d=PL[k],on=sel===k;
-    g.fillStyle=on?'#ffe27a':'#d9cfa8';rr(x,6,98,88,8);g.fill();g.strokeStyle=on?'#fff':'#7a6a3a';g.lineWidth=3;g.stroke();
-    drawPlayer(k,x+49,42,.55,null);goldBall(x+28,82,7);text(d.cost,x+42,82,15,'#222','left');
-    if(gold<d.cost){g.fillStyle='rgba(0,0,0,.3)';rr(x,6,98,88,8);g.fill();}
-    if(cds[k]>0){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+2,8,94,84*cds[k]/d.cd);text(Math.ceil(cds[k]/60)+'s',x+49,50,22);}});
-  goldBall(560,30,15);text(gold,582,30,26,'#fff','left');
-  text('Màn '+(lv+1),550,60,16,'#fff','left');
-  g.fillStyle='#222';g.fillRect(610,54,120,12);g.fillStyle='#e74747';g.fillRect(610,54,120*Math.min(1,killed/LV[lv].n),12);
-  g.fillStyle='#456b49';rr(740,10,40,60,8);g.fill();text(muted?'🔇':'🔊',760,40,22);
-  g.fillStyle=paused?'#e8bc35':'#456b49';rr(790,10,100,60,8);g.fill();text(paused?'▶':'⏸',840,40,28);}
+  ORDER.forEach((k,i)=>{const x=10+i*102,d=PL[k],on=!removeMode&&sel===k;
+    g.fillStyle=on?'#ffe27a':'#d9cfa8';rr(x,6,96,88,8);g.fill();g.strokeStyle=on?'#fff':'#7a6a3a';g.lineWidth=3;g.stroke();
+    drawPlayer(k,x+48,42,.53,null);goldBall(x+27,82,7);text(d.cost,x+41,82,15,'#222','left');
+    if(gold<d.cost){g.fillStyle='rgba(0,0,0,.3)';rr(x,6,96,88,8);g.fill();}
+    if(cds[k]>0){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+2,8,92,84*cds[k]/d.cd);text(Math.ceil(cds[k]/60)+'s',x+48,50,22);}});
+  goldBall(542,26,13);text(gold,560,26,22,'#fff','left');
+  text('M'+(lv+1),532,62,15,'#fff','left');
+  g.fillStyle='#222';g.fillRect(566,56,86,12);g.fillStyle='#e74747';g.fillRect(566,56,86*Math.min(1,killed/LV[lv].n),12);
+
+  // 1. Nút Thẻ Đỏ - đuổi/gỡ cầu thủ
+  drawRedCardBtn(660,14,54,68,removeMode);
+
+  // 2. Nút Âm thanh
+  g.fillStyle='#456b49';rr(720,14,48,68,8);g.fill();text(muted?'🔇':'🔊',744,48,20);
+
+  // 3. Nút Chơi lại
+  g.fillStyle='#456b49';rr(774,14,48,68,8);g.fill();text('↻',798,48,24,'#fff');
+
+  // 4. Nút Tạm dừng / Tiếp tục
+  g.fillStyle=paused?'#e8bc35':'#456b49';rr(828,14,62,68,8);g.fill();text(paused?'▶':'⏸',859,48,24,paused?'#222':'#fff');
+}
 
 function overlay(a){g.fillStyle='rgba(0,0,0,'+a+')';g.fillRect(0,0,W,H);}
 function drawPlay(){
   drawWorld();drawBar();
-  if(noticeT>0&&scene==='play'){g.fillStyle='rgba(0,0,0,.7)';rr(300,108,300,40,8);g.fill();text(notice,450,128,19);}
-  if(paused&&scene==='play'){overlay(.6);text('TẠM DỪNG',450,270,48);text('Chạm màn hình để tiếp tục',450,325,22);}
+  if(noticeT>0&&scene==='play'){g.fillStyle='rgba(0,0,0,.7)';rr(280,108,340,40,8);g.fill();text(notice,450,128,18);}
+  if(paused&&scene==='play'){
+    overlay(.65);
+    text('TẠM DỪNG',450,185,46,'#fff');
+    btn(300,240,300,62,'Tiếp tục',()=>{paused=false;},'#79c850');
+    btn(300,316,300,58,'Chơi lại màn này',()=>{start(lv);},'#e9c747');
+    btn(300,388,300,58,'Chọn màn / Menu',()=>{paused=false;scene='levels';},'#cfd8c8');
+  }
   if(scene==='win'){overlay(.7);text('CHIẾN THẮNG!',450,220,50,'#ffe27a');text('Zombie đã hạ: '+killed,450,275,24);
     if(lv<4)btn(300,320,300,70,'Màn tiếp theo',()=>start(lv+1));btn(300,405,300,60,'Chọn màn',()=>{scene='levels'},'#cfd8c8');}
   if(scene==='lose'){overlay(.75);text('THUA RỒI!',450,220,50,'#ff8a7a');text('Zombie đã vào khung thành',450,275,24);
@@ -326,11 +387,18 @@ c.addEventListener('pointerdown',e=>{e.preventDefault();
   const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
   for(const b of btns)if(inRect(x,y,b.x,b.y,b.w,b.h)){if(b.fn)b.fn();return;}
   if(scene!=='play')return;
-  if(paused){paused=false;return;}
-  if(inRect(x,y,790,10,100,60)){paused=true;return;}
-  if(inRect(x,y,740,10,40,60)){muted=!muted;return;}
+  if(paused)return;
+  if(inRect(x,y,660,14,54,68)){
+    removeMode=!removeMode;
+    if(removeMode){whistle();say('Rút thẻ đỏ: chạm cầu thủ để đuổi khỏi sân!');}
+    else say('Đã cất thẻ đỏ');
+    return;
+  }
+  if(inRect(x,y,720,14,48,68)){muted=!muted;return;}
+  if(inRect(x,y,774,14,48,68)){start(lv);return;}
+  if(inRect(x,y,828,14,62,68)){paused=true;return;}
   if(collect(x,y))return;
-  if(y<TOP){ORDER.forEach((k,i)=>{if(inRect(x,y,10+i*104,6,98,88))sel=k});return;}
+  if(y<TOP){ORDER.forEach((k,i)=>{if(inRect(x,y,10+i*102,6,96,88)){sel=k;removeMode=false;}});return;}
   plantAt(Math.floor((y-TOP)/CELL),Math.floor(x/CELL));
 },{passive:false});
 
