@@ -300,12 +300,12 @@ function drawPlayer(k,x,y,s,p){if(!ok(SP.pl))return drawPlayerV(k,x,y,s,p);
   g.drawImage(SP.pl,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);
   if(p&&p.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.pl,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);}
   g.restore();}
-const ZF={n:8,cone:8,bucket:5};   // số khung chạy của từng loại trong zombie.png (khung 128x128, hàng 3-5 là bản đóng băng)
+const ZF={n:8,cone:8,bucket:5};   // số khung chạy của từng loại trong zombie.png (lưới 8 cột x 6 hàng, hàng 3-5 là bản đóng băng; kích thước ô tự lấy theo ảnh)
 function drawZ(z){if(!ok(SP.zb))return drawZV(z);
-  const nf=ZF[z.type],row=({n:0,cone:1,bucket:2})[z.type]+(z.slow>0?3:0);
+  const zw=SP.zb.naturalWidth/8,zh=SP.zb.naturalHeight/6,nf=ZF[z.type],row=({n:0,cone:1,bucket:2})[z.type]+(z.slow>0?3:0);
   const f=Math.floor((frame+z.ph*10)/(z.eat?4:6))%nf,y=TOP+z.row*CELL+92,sh=z.eat?Math.sin(frame*.9)*2:0;
-  g.save();g.translate(z.x+sh,y);g.drawImage(SP.zb,f*128,row*128,128,128,-64,-122,128,128);
-  if(z.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.zb,f*128,row*128,128,128,-64,-122,128,128);}
+  g.save();g.translate(z.x+sh,y);g.drawImage(SP.zb,f*zw,row*zh,zw,zh,-59,-110,118,118);
+  if(z.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.zb,f*zw,row*zh,zw,zh,-59,-110,118,118);}
   g.globalCompositeOperation='source-over';g.globalAlpha=1;
   if(z.hp<z.max){g.fillStyle='#333';g.fillRect(-20,-102,40,5);g.fillStyle='#e74747';g.fillRect(-20,-102,40*Math.max(0,z.hp/z.max),5);}
   g.restore();}
