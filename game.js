@@ -14,17 +14,17 @@ function ok(i){return i.complete&&i.naturalWidth>0}
 
 // Cầu thủ (cây): cost = giá bóng vàng, cd = hồi chiêu (60 frame = 1 giây)
 const PL={
-  mid:{n:'Tiền vệ',num:10,cost:50,cd:450,hp:300,kit:'#f2c230',role:'make'},
-  str:{n:'Tiền đạo',num:7,cost:100,cd:450,hp:300,kit:'#3bb54a',role:'shoot'},
-  gk:{n:'Hậu vệ',num:3,cost:50,cd:1200,hp:1400,kit:'#8a5a2b',role:'wall'},
-  def:{n:'Cầu thủ cánh',num:11,cost:175,cd:450,hp:300,kit:'#58b8f0',role:'ice'},
-  bomb:{n:'Sút xa',num:9,cost:150,cd:1500,hp:300,kit:'#e04a3a',role:'bomb'}
+  mid:{n:'Tiền vệ',num:10,cost:50,cd:450,hp:350,kit:'#f2c230',role:'make'},
+  str:{n:'Tiền đạo',num:7,cost:100,cd:450,hp:350,kit:'#3bb54a',role:'shoot'},
+  gk:{n:'Hậu vệ',num:3,cost:75,cd:900,hp:1800,kit:'#8a5a2b',role:'wall'},
+  def:{n:'Cầu thủ cánh',num:11,cost:150,cd:450,hp:350,kit:'#58b8f0',role:'ice'},
+  bomb:{n:'Sút xa',num:9,cost:150,cd:1500,hp:350,kit:'#e04a3a',role:'bomb'}
 };
 const ORDER=['mid','str','gk','def','bomb'];
-const ZT={n:{hp:14,sp:.36},cone:{hp:30,sp:.36},bucket:{hp:60,sp:.32}};
+const ZT={n:{hp:13,sp:.34},cone:{hp:28,sp:.34},bucket:{hp:56,sp:.306}};
 // Màn chơi: n = số zombie, gap = khoảng cách sinh (frame), mix = tỉ lệ thường/nón/xô
-const LV=[{n:8,gap:400,mix:[1,0,0]},{n:12,gap:340,mix:[.75,.25,0]},{n:16,gap:300,mix:[.6,.3,.1]},
-          {n:20,gap:265,mix:[.5,.3,.2]},{n:26,gap:225,mix:[.4,.35,.25]}];
+const LV=[{n:7,gap:672,mix:[1,0,0],c:[7,0,0]},{n:9,gap:676,mix:[.9,.1,0],c:[8,1,0]},{n:13,gap:518,mix:[.7,.2,.1],c:[10,2,1]},
+          {n:17,gap:350,mix:[.6,.3,.1],c:[10,5,2]},{n:22,gap:389,mix:[.5,.27,.23],c:[11,6,5]}];
 
 // ===== LƯU TRỮ =====
 function load(){try{return JSON.parse(localStorage.getItem('pvzbd')||'{}')}catch(e){return{}}}
@@ -81,9 +81,12 @@ let frame=0,skyT=0,spawnT=0,spawned=0,killed=0,bigDone=false,paused=false,notice
 const rnd=Math.random;let rings=[];
 // Hộ vệ cuối hàng (thay máy cắt cỏ): mỗi hàng 1 người, zombie chạm mép trái thì lao dọc hàng hạ hết zombie rồi biến mất
 let mowers=[];
+let zq=[];   // hàng đợi loại zombie của màn (đúng số lượng từng loại, xáo trộn)
+function makeQueue(L){const q=[];['n','cone','bucket'].forEach((t,i)=>{for(let k=0;k<L.c[i];k++)q.push(t)});
+  for(let i=q.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[q[i],q[j]]=[q[j],q[i]];}return q;}
 function newMowers(){return [0,1,2,3,4].map(r=>({row:r,x:34,run:false,t:0}))}
 function say(m){notice=m;noticeT=110}
-function start(i){lv=i;scene='play';gold=150;sel='str';removeMode=false;pl=[];zs=[];shots=[];balls=[];parts=[];txts=[];rings=[];mowers=newMowers();
+function start(i){lv=i;scene='play';gold=150;sel='str';removeMode=false;pl=[];zs=[];shots=[];balls=[];parts=[];txts=[];rings=[];mowers=newMowers();zq=makeQueue(LV[i]);
   ORDER.forEach(k=>cds[k]=0);frame=0;skyT=0;spawnT=600;spawned=0;killed=0;bigDone=false;paused=false;shake=0;say('Màn '+(i+1)+': sẵn sàng!');}
 function win(){scene='win';removeMode=false;if(lv<4&&sv.unlocked<lv+2){sv.unlocked=lv+2;save();}[523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.1),i*150));}
 function lose(){if(scene!=='play')return;scene='lose';removeMode=false;snd(200,.7,'sawtooth',.1,-150);}
@@ -111,9 +114,9 @@ function plantAt(r,col){if(r<0||r>=ROWS||col<0||col>=COLS)return;
   const d=PL[sel];if(cds[sel]>0)return say('Đang hồi chiêu!');if(gold<d.cost)return say('Không đủ bóng vàng!');
   gold-=d.cost;cds[sel]=d.cd;pl.push({k:sel,row:r,col,hp:d.hp,t:0,anim:0,hit:0,pop:.3,fuse:60});snd(330,.08,'triangle',.08);}
 function boom(p){const px=p.col*CELL+50,py=TOP+p.row*CELL+50;
-  zs.forEach(z=>{if(Math.hypot(z.x-px,TOP+z.row*CELL+50-py)<150)z.hp-=90});
+  zs.forEach(z=>{if(Math.hypot(z.x-px,TOP+z.row*CELL+50-py)<150)z.hp-=45});
   p.hp=0;burst(px,py,'#ff7a2a',40);burst(px,py,'#ffd23d',24);burst(px,py,'#fff',10);rings.push({x:px,y:py,r:20,l:26},{x:px,y:py,r:5,l:20});shake=22;snd(120,.4,'sawtooth',.12,-90);}
-function spawnZ(L){const r=rnd(),m=L.mix,t=r<m[0]?'n':r<m[0]+m[1]?'cone':'bucket',d=ZT[t];
+function spawnZ(L){const t=zq.pop()||'n',d=ZT[t];
   zs.push({row:Math.floor(rnd()*ROWS),x:W+20,hp:d.hp,max:d.hp,type:t,sp:d.sp*(.9+rnd()*.25),bite:0,slow:0,hit:0,ph:rnd()*6});spawned++;}
 
 // ===== CẬP NHẬT LOGIC =====
@@ -134,17 +137,17 @@ function update(){
   for(const p of pl){p.t++;if(p.anim>0)p.anim--;if(p.hit>0)p.hit--;p.pop+=(1-p.pop)*.25;
     const r=PL[p.k].role;
     if(r==='make'&&p.t%420===0){mkBall(p.col*CELL+50,TOP+p.row*CELL+30,TOP+p.row*CELL+75);p.anim=14;}
-    if((r==='shoot'||r==='ice')&&p.t>=90&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){
+    if((r==='shoot'||r==='ice')&&p.t>=72&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){
       p.t=0;p.anim=14;shots.push({row:p.row,x:p.col*CELL+80,ice:r==='ice',a:0});snd(220,.1,'triangle',.1,-120);}
     if(r==='bomb'){if(p.t>=BOMB_IDLE+BOMB_ACT-6)p.hit=2;if(p.t>=BOMB_IDLE+BOMB_ACT)boom(p);}}
   pl=pl.filter(p=>p.hp>0);
   for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.x+=6;s.a+=.3;
     const z=zs.find(z=>z.row===s.row&&Math.abs(z.x-s.x)<28);
-    if(z){z.hp-=1;z.hit=6;if(s.ice)z.slow=240;burst(s.x,TOP+s.row*CELL+50,s.ice?'#9fdcff':'#fff',4);snd(150,.05,'square',.04);shots.splice(i,1);}
+    if(z){z.hp-=2;z.hit=6;if(s.ice)z.slow=240;burst(s.x,TOP+s.row*CELL+50,s.ice?'#9fdcff':'#fff',4);snd(150,.05,'square',.04);shots.splice(i,1);}
     else if(s.x>W)shots.splice(i,1);}
   for(let i=zs.length-1;i>=0;i--){const z=zs[i];if(z.hit>0)z.hit--;if(z.slow>0)z.slow--;
     const col=Math.floor((z.x-20)/CELL),p=getPl(z.row,col);
-    if(p&&z.x<=col*CELL+CELL-15){z.eat=true;if(++z.bite>=26){z.bite=0;p.hp-=28;p.hit=8;snd(110,.05,'sawtooth',.04);}}
+    if(p&&z.x<=col*CELL+CELL-15){z.eat=true;if(++z.bite>=48){z.bite=0;p.hp-=20;p.hit=8;snd(110,.05,'sawtooth',.04);}}
     else{z.x-=z.sp*(z.slow>0?.5:1);z.bite=0;z.eat=false;}
     if(z.hp<=0){burst(z.x,TOP+z.row*CELL+50,'#7cba5a',12);killed++;zs.splice(i,1);snd(90,.15,'sawtooth',.08,-40);continue;}
     if(z.x<40){const m=mowers.find(m=>m.row===z.row);
@@ -297,15 +300,14 @@ function drawPlayer(k,x,y,s,p){if(!ok(SP.pl))return drawPlayerV(k,x,y,s,p);
   g.drawImage(SP.pl,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);
   if(p&&p.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.pl,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);}
   g.restore();}
-const ZF={n:8,cone:8,bucket:5};   // số khung chạy của từng loại trong zombie.png (tự tính kích thước ô theo naturalWidth/8 và naturalHeight/6)
+const ZF={n:8,cone:8,bucket:5};   // số khung chạy của từng loại trong zombie.png (khung 128x128, hàng 3-5 là bản đóng băng)
 function drawZ(z){if(!ok(SP.zb))return drawZV(z);
   const nf=ZF[z.type],row=({n:0,cone:1,bucket:2})[z.type]+(z.slow>0?3:0);
-  const cw=SP.zb.naturalWidth/8,ch=SP.zb.naturalHeight/6;
-  const f=Math.floor((frame+z.ph*10)/(z.eat?4:6))%nf,y=TOP+z.row*CELL+92,sh=z.eat?Math.sin(frame*.9)*2:0,sz=118;
-  g.save();g.translate(z.x+sh,y);g.drawImage(SP.zb,f*cw,row*ch,cw,ch,-sz/2,-sz*.95,sz,sz);
-  if(z.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.zb,f*cw,row*ch,cw,ch,-sz/2,-sz*.95,sz,sz);}
+  const f=Math.floor((frame+z.ph*10)/(z.eat?4:6))%nf,y=TOP+z.row*CELL+92,sh=z.eat?Math.sin(frame*.9)*2:0;
+  g.save();g.translate(z.x+sh,y);g.drawImage(SP.zb,f*128,row*128,128,128,-64,-122,128,128);
+  if(z.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.zb,f*128,row*128,128,128,-64,-122,128,128);}
   g.globalCompositeOperation='source-over';g.globalAlpha=1;
-  if(z.hp<z.max){g.fillStyle='#333';g.fillRect(-20,-90,40,5);g.fillStyle='#e74747';g.fillRect(-20,-90,40*Math.max(0,z.hp/z.max),5);}
+  if(z.hp<z.max){g.fillStyle='#333';g.fillRect(-20,-102,40,5);g.fillStyle='#e74747';g.fillRect(-20,-102,40*Math.max(0,z.hp/z.max),5);}
   g.restore();}
 // Vạch trắng đánh dấu vị trí hộ vệ cuối hàng (sáng khi còn hộ vệ, mờ khi đã dùng)
 function drawDefLine(){for(let r=0;r<ROWS;r++){g.fillStyle='rgba(255,255,255,'+(mowers.some(m=>m.row===r)?.9:.3)+')';g.fillRect(70,TOP+r*CELL+6,4,CELL-12);}}
