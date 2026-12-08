@@ -9,22 +9,26 @@ const boardImg=new Image();let boardReady=false;
 boardImg.onload=()=>{boardReady=true};boardImg.src='san-bong.jpg';
 // ===== SPRITESHEET (cầu thủ: hàng = loại cây, khung 128x128, cột 0-3 đứng yên, 4-7 hành động; zombie khung 100x100: cột 0-3 đi, 4-7 cắn, hàng 3-5 là bản đóng băng) =====
 function ld(s){const i=new Image();i.src=s;return i}
-const SP={pl:ld('cau-thu.png'),zb:ld('zombie.png'),it:ld('vat-pham.png'),bn:ld('bang-ghe.jpg'),mw:ld('ho-ve.png')};
+const SP={pl:ld('cau-thu.png'),zb:ld('zombie.png'),it:ld('vat-pham.png'),bn:ld('bang-ghe.jpg'),mw:ld('ho-ve.png'),ef:ld('hieu-ung.png')};
 function ok(i){return i.complete&&i.naturalWidth>0}
 
 // Cầu thủ (cây): cost = giá bóng vàng, cd = hồi chiêu (60 frame = 1 giây)
 const PL={
-  mid:{n:'Tiền vệ',num:10,cost:50,cd:450,hp:350,kit:'#f2c230',role:'make'},
-  str:{n:'Tiền đạo',num:7,cost:100,cd:450,hp:350,kit:'#3bb54a',role:'shoot'},
-  gk:{n:'Hậu vệ',num:3,cost:75,cd:900,hp:1800,kit:'#8a5a2b',role:'wall'},
-  def:{n:'Cầu thủ cánh',num:11,cost:150,cd:450,hp:350,kit:'#58b8f0',role:'ice'},
-  bomb:{n:'Sút xa',num:9,cost:150,cd:1500,hp:350,kit:'#e04a3a',role:'bomb'}
+  mid:{n:'Tiền vệ',num:10,cost:50,cd:450,hp:350,kit:'#f2c230',role:'make',unlock:0},
+  str:{n:'Tiền đạo',num:7,cost:100,cd:450,hp:350,kit:'#3bb54a',role:'shoot',unlock:0},
+  gk:{n:'Hậu vệ',num:3,cost:75,cd:900,hp:1800,kit:'#8a5a2b',role:'wall',unlock:0},
+  def:{n:'Cầu thủ cánh',num:11,cost:150,cd:450,hp:350,kit:'#58b8f0',role:'ice',unlock:1},
+  bomb:{n:'Sút xa',num:9,cost:150,cd:1500,hp:350,kit:'#e04a3a',role:'bomb',unlock:2},
+  cap:{n:'Đội trưởng',num:11,cost:175,cd:900,hp:350,kit:'#c0392b',role:'cap',unlock:3}
 };
-const ORDER=['mid','str','gk','def','bomb'];
-const ZT={n:{hp:13,sp:.34},cone:{hp:28,sp:.34},bucket:{hp:56,sp:.306}};
+const ORDER=['mid','str','gk','def','bomb','cap'];
+// Tên vòng đấu (đầy đủ và viết tắt trên thanh trên)
+const LN=['Vòng bảng','Vòng 1/16','Vòng 1/8','Tứ kết','Bán kết','Chung kết'], LS=['VB','1/16','1/8','TK','BK','CK'];
+const ZT={n:{hp:13,sp:.34},cone:{hp:28,sp:.34},bucket:{hp:56,sp:.306},boss:{hp:165,sp:.2}};   // boss = cầu thủ đen khổng lồ (màn 6)
 // Màn chơi: n = số zombie, gap = khoảng cách sinh (frame), mix = tỉ lệ thường/nón/xô
 const LV=[{n:7,gap:672,mix:[1,0,0],c:[7,0,0]},{n:9,gap:676,mix:[.9,.1,0],c:[8,1,0]},{n:13,gap:518,mix:[.7,.2,.1],c:[10,2,1]},
-          {n:17,gap:350,mix:[.6,.3,.1],c:[10,5,2]},{n:22,gap:389,mix:[.5,.27,.23],c:[11,6,5]}];
+          {n:17,gap:350,mix:[.6,.3,.1],c:[10,5,2]},{n:22,gap:389,mix:[.5,.27,.23],c:[11,6,5]},
+          {n:16,gap:340,mix:[.4,.25,.2],c:[7,3,3,3]}];
 
 // ===== LƯU TRỮ =====
 function load(){try{return JSON.parse(localStorage.getItem('pvzbd')||'{}')}catch(e){return{}}}
@@ -83,12 +87,16 @@ const rnd=Math.random;let rings=[];
 let mowers=[];
 let zq=[];   // hàng đợi loại zombie của màn (đúng số lượng từng loại, xáo trộn)
 function makeQueue(L){const q=[];['n','cone','bucket'].forEach((t,i)=>{for(let k=0;k<L.c[i];k++)q.push(t)});
-  for(let i=q.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[q[i],q[j]]=[q[j],q[i]];}return q;}
+  for(let i=q.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[q[i],q[j]]=[q[j],q[i]];}
+  const nb=L.c[3]||0;for(let b=0;b<nb;b++)q.splice(Math.floor(q.length*(b+1)/(nb+1)),0,'boss');   // boss rải đều trong màn
+  return q.reverse();}   // spawnZ lấy từ cuối mảng
+// Cầu thủ chỉ hiện trên băng ghế khi đã mở khóa theo vòng đấu hiện tại
+function vis(){return ORDER.filter(k=>PL[k].unlock<=lv)}
 function newMowers(){return [0,1,2,3,4].map(r=>({row:r,x:34,run:false,t:0}))}
 function say(m){notice=m;noticeT=110}
 function start(i){lv=i;scene='play';gold=150;sel='str';removeMode=false;pl=[];zs=[];shots=[];balls=[];parts=[];txts=[];rings=[];mowers=newMowers();zq=makeQueue(LV[i]);
-  ORDER.forEach(k=>cds[k]=0);frame=0;skyT=0;spawnT=600;spawned=0;killed=0;bigDone=false;paused=false;shake=0;say('Màn '+(i+1)+': sẵn sàng!');}
-function win(){scene='win';removeMode=false;if(lv<4&&sv.unlocked<lv+2){sv.unlocked=lv+2;save();}[523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.1),i*150));}
+  ORDER.forEach(k=>cds[k]=0);frame=0;skyT=0;spawnT=600;spawned=0;killed=0;bigDone=false;paused=false;shake=0;say(LN[i]+': sẵn sàng!');}
+function win(){scene='win';removeMode=false;if(lv<5&&sv.unlocked<lv+2){sv.unlocked=lv+2;save();}[523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.1),i*150));}
 function lose(){if(scene!=='play')return;scene='lose';removeMode=false;snd(200,.7,'sawtooth',.1,-150);}
 
 // ===== HÀNH ĐỘNG =====
@@ -111,7 +119,7 @@ function removeAt(r,col){
 function plantAt(r,col){if(r<0||r>=ROWS||col<0||col>=COLS)return;
   if(removeMode){removeAt(r,col);return;}
   if(getPl(r,col))return say('Ô này đã có cầu thủ!');
-  const d=PL[sel];if(cds[sel]>0)return say('Đang hồi chiêu!');if(gold<d.cost)return say('Không đủ bóng vàng!');
+  const d=PL[sel];if(d.unlock>lv)return;if(cds[sel]>0)return say('Đang hồi chiêu!');if(gold<d.cost)return say('Không đủ bóng vàng!');
   gold-=d.cost;cds[sel]=d.cd;pl.push({k:sel,row:r,col,hp:d.hp,t:0,anim:0,hit:0,pop:.3,fuse:60});snd(330,.08,'triangle',.08);}
 function boom(p){const px=p.col*CELL+50,py=TOP+p.row*CELL+50;
   zs.forEach(z=>{if(Math.hypot(z.x-px,TOP+z.row*CELL+50-py)<150)z.hp-=45});
@@ -126,6 +134,8 @@ function updateIntro(){
   if(introT>=INTRO_FRAMES){scene='menu';frame=0;}
 }
 
+// Đội trưởng: cầu thủ ở 4 ô kề bên bắn nhanh hơn 25%, và cứ 6 giây sút 1 quả xuyên cả hàng (3 sát thương mỗi zombie)
+function capNear(p){return pl.some(q=>q.k==='cap'&&q.hp>0&&Math.abs(q.row-p.row)+Math.abs(q.col-p.col)===1)}
 function update(){
   if(scene==='intro'){updateIntro();return;}
   if(scene!=='play'||paused)return;
@@ -137,24 +147,28 @@ function update(){
   for(const p of pl){p.t++;if(p.anim>0)p.anim--;if(p.hit>0)p.hit--;p.pop+=(1-p.pop)*.25;
     const r=PL[p.k].role;
     if(r==='make'&&p.t%420===0){mkBall(p.col*CELL+50,TOP+p.row*CELL+30,TOP+p.row*CELL+75);p.anim=14;}
-    if((r==='shoot'||r==='ice')&&p.t>=72&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){
+    if((r==='shoot'||r==='ice')&&p.t>=(capNear(p)?58:72)&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){
       p.t=0;p.anim=14;shots.push({row:p.row,x:p.col*CELL+80,ice:r==='ice',a:0});snd(220,.1,'triangle',.1,-120);}
+    if(r==='cap'&&p.t>=360&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){p.t=0;p.anim=14;shots.push({row:p.row,x:p.col*CELL+80,pierce:true,hit:new Set(),a:0});snd(260,.25,'sawtooth',.08,-120);}
     if(r==='bomb'){if(p.t>=BOMB_IDLE+BOMB_ACT-6)p.hit=2;if(p.t>=BOMB_IDLE+BOMB_ACT)boom(p);}}
   pl=pl.filter(p=>p.hp>0);
-  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.x+=6;s.a+=.3;
+  for(let i=shots.length-1;i>=0;i--){const s=shots[i];
+    if(s.pierce){s.x+=9;s.a+=1;for(const z of zs)if(z.row===s.row&&!s.hit.has(z)&&Math.abs(z.x-s.x)<45){z.hp-=3;z.hit=6;s.hit.add(z);burst(z.x,TOP+z.row*CELL+50,'#ffb347',6);snd(170,.06,'square',.05);}
+      if(s.x>W+140)shots.splice(i,1);continue;}
+    s.x+=6;s.a+=.3;
     const z=zs.find(z=>z.row===s.row&&Math.abs(z.x-s.x)<28);
     if(z){z.hp-=2;z.hit=6;if(s.ice)z.slow=240;burst(s.x,TOP+s.row*CELL+50,s.ice?'#9fdcff':'#fff',4);snd(150,.05,'square',.04);shots.splice(i,1);}
     else if(s.x>W)shots.splice(i,1);}
   for(let i=zs.length-1;i>=0;i--){const z=zs[i];if(z.hit>0)z.hit--;if(z.slow>0)z.slow--;
     const col=Math.floor((z.x-20)/CELL),p=getPl(z.row,col);
-    if(p&&z.x<=col*CELL+CELL-15){z.eat=true;if(++z.bite>=48){z.bite=0;p.hp-=20;p.hit=8;snd(110,.05,'sawtooth',.04);}}
+    if(p&&z.x<=col*CELL+CELL-15){z.eat=true;if(++z.bite>=48){z.bite=0;p.hp-=(z.type==='boss'?40:20);p.hit=8;snd(110,.05,'sawtooth',.04);}}
     else{z.x-=z.sp*(z.slow>0?.5:1);z.bite=0;z.eat=false;}
     if(z.hp<=0){burst(z.x,TOP+z.row*CELL+50,'#7cba5a',12);killed++;zs.splice(i,1);snd(90,.15,'sawtooth',.08,-40);continue;}
     if(z.x<40){const m=mowers.find(m=>m.row===z.row);
       if(m&&!m.run){m.run=true;m.t=0;whistle();say('Hộ vệ lao ra!');}
       else if(!m&&z.x<-10)lose();}}
   for(let i=mowers.length-1;i>=0;i--){const m=mowers[i];m.t++;if(!m.run)continue;m.x+=9;
-    for(const z of zs)if(z.row===m.row&&z.hp>0&&Math.abs(z.x-m.x)<55){z.hp=0;burst(z.x,TOP+z.row*CELL+50,'#fff',10);snd(140,.08,'square',.06);}
+    for(const z of zs)if(z.row===m.row&&z.hp>0&&Math.abs(z.x-m.x)<55){if(z.type==='boss'){m.hit=m.hit||new Set();if(!m.hit.has(z)){m.hit.add(z);z.hp-=150;z.hit=6;}}else z.hp=0;burst(z.x,TOP+z.row*CELL+50,'#fff',10);snd(140,.08,'square',.06);}
     if(m.x>W+80)mowers.splice(i,1);}
   const L=LV[lv];
   if(spawned<L.n){if(--spawnT<=0){let cnt=1;
@@ -300,14 +314,14 @@ function drawPlayer(k,x,y,s,p){if(!ok(SP.pl))return drawPlayerV(k,x,y,s,p);
   g.drawImage(SP.pl,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);
   if(p&&p.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.pl,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);}
   g.restore();}
-const ZF={n:8,cone:8,bucket:5};   // số khung chạy của từng loại trong zombie.png (lưới 8 cột x 6 hàng, hàng 3-5 là bản đóng băng; kích thước ô tự lấy theo ảnh)
+const ZF={n:8,cone:8,bucket:5,boss:5};   // số khung chạy của từng loại trong zombie.png (lưới 8 cột x 6 hàng, hàng 3-5 là bản đóng băng; kích thước ô tự lấy theo ảnh)
 function drawZ(z){if(!ok(SP.zb))return drawZV(z);
-  const zw=SP.zb.naturalWidth/8,zh=SP.zb.naturalHeight/6,nf=ZF[z.type],row=({n:0,cone:1,bucket:2})[z.type]+(z.slow>0?3:0);
+  const zw=SP.zb.naturalWidth/8,zh=SP.zb.naturalHeight/6,nf=ZF[z.type],sc=z.type==='boss'?1.8:1,row=({n:0,cone:1,bucket:2,boss:2})[z.type]+(z.slow>0?3:0);
   const f=Math.floor((frame+z.ph*10)/(z.eat?4:6))%nf,y=TOP+z.row*CELL+92,sh=z.eat?Math.sin(frame*.9)*2:0;
-  g.save();g.translate(z.x+sh,y);g.drawImage(SP.zb,f*zw,row*zh,zw,zh,-59,-110,118,118);
-  if(z.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.zb,f*zw,row*zh,zw,zh,-59,-110,118,118);}
+  g.save();g.translate(z.x+sh,y);g.drawImage(SP.zb,f*zw,row*zh,zw,zh,-59*sc,-110*sc,118*sc,118*sc);
+  if(z.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.zb,f*zw,row*zh,zw,zh,-59*sc,-110*sc,118*sc,118*sc);}
   g.globalCompositeOperation='source-over';g.globalAlpha=1;
-  if(z.hp<z.max){g.fillStyle='#333';g.fillRect(-20,-102,40,5);g.fillStyle='#e74747';g.fillRect(-20,-102,40*Math.max(0,z.hp/z.max),5);}
+  if(z.hp<z.max){g.fillStyle='#333';g.fillRect(-20*sc,-102*sc,40*sc,6);g.fillStyle='#e74747';g.fillRect(-20*sc,-102*sc,40*sc*Math.max(0,z.hp/z.max),6);}
   g.restore();}
 // Vạch trắng đánh dấu vị trí hộ vệ cuối hàng (sáng khi còn hộ vệ, mờ khi đã dùng)
 function drawDefLine(){for(let r=0;r<ROWS;r++){g.fillStyle='rgba(255,255,255,'+(mowers.some(m=>m.row===r)?.9:.3)+')';g.fillRect(70,TOP+r*CELL+6,4,CELL-12);}}
@@ -317,6 +331,11 @@ function drawBoard(){
   g.strokeStyle='rgba(30,80,20,.15)';g.lineWidth=1;
   for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++)g.strokeRect(q*CELL,TOP+r*CELL,CELL,CELL);}
 
+function drawPierce(s){const cy=TOP+s.row*CELL+50,f=Math.floor(s.a/3)%4;
+  if(ok(SP.ef))g.drawImage(SP.ef,f*128,0,128,128,s.x-100,cy-64,128,128);
+  else{g.fillStyle='#ff9d2e';g.beginPath();g.arc(s.x,cy,16,0,7);g.fill();}}
+function drawAura(p){if(!ok(SP.ef))return;const f=4+Math.floor(frame/10)%4;
+  g.globalAlpha=.55;g.drawImage(SP.ef,f*128,0,128,128,p.col*CELL+50-80,TOP+p.row*CELL+55-80,160,160);g.globalAlpha=1;}
 function drawMower(m){const fy=TOP+m.row*CELL+92;
   if(!ok(SP.mw)){g.fillStyle='#fff';g.beginPath();g.arc(m.x,fy-30,18,0,7);g.fill();return;}
   const f=m.run?4+Math.floor(m.t/5)%4:Math.floor(m.t/12)%4,sz=118;
@@ -326,6 +345,7 @@ function drawWorld(){
   drawBoard();drawDefLine();
   for(let r=0;r<ROWS;r++){
     for(const m of mowers)if(m.row===r&&!m.run)drawMower(m);
+    for(const p of pl)if(p.row===r&&p.k==='cap')drawAura(p);
     for(const p of pl)if(p.row===r){drawPlayer(p.k,p.col*CELL+50,TOP+r*CELL+55,.95,p);
       g.fillStyle='#333';g.fillRect(p.col*CELL+25,TOP+r*CELL+92,50,5);g.fillStyle='#48d348';g.fillRect(p.col*CELL+25,TOP+r*CELL+92,50*Math.max(0,p.hp/PL[p.k].hp),5);}
     for(const z of zs)if(z.row===r)drawZ(z);for(const m of mowers)if(m.row===r&&m.run)drawMower(m);}
@@ -333,7 +353,7 @@ function drawWorld(){
     g.strokeStyle='rgba(229,37,33,0.9)';g.lineWidth=3;
     for(const p of pl){rr(p.col*CELL+8,TOP+p.row*CELL+8,CELL-16,CELL-16,10);g.stroke();}
   }
-  for(const s of shots){const y=TOP+s.row*CELL+50;g.save();g.translate(s.x,y);if(s.ice||!ok(SP.it))g.rotate(s.a);
+  for(const s of shots){if(s.pierce){drawPierce(s);continue;}const y=TOP+s.row*CELL+50;g.save();g.translate(s.x,y);if(s.ice||!ok(SP.it))g.rotate(s.a);
     if(ok(SP.it)){if(s.ice)g.drawImage(SP.it,128,0,64,64,-22,-22,44,44);else g.drawImage(SP.it,64,0,64,64,-47,-27,64,64);}else{g.fillStyle=s.ice?'#9fdcff':'#fff';g.strokeStyle='#222';g.lineWidth=2;g.beginPath();g.arc(0,0,9,0,7);g.fill();g.stroke();}
     if(!ok(SP.it)){g.fillStyle='#222';g.beginPath();g.arc(3,2,3,0,7);g.fill();}g.restore();}
   for(const b of balls){const pulse=Math.sin(b.t*.1)*2;g.fillStyle='rgba(255,220,50,.25)';g.beginPath();g.arc(b.x,b.y,26+pulse,0,7);g.fill();
@@ -345,13 +365,13 @@ function drawWorld(){
 
 function drawBar(){
   if(ok(SP.bn))g.drawImage(SP.bn,0,0,W,TOP);else{g.fillStyle='#4a3018';g.fillRect(0,0,W,TOP);g.fillStyle='#7a4f27';g.fillRect(0,78,W,16);g.fillStyle='#5b3a1c';g.fillRect(0,94,W,6);}
-  ORDER.forEach((k,i)=>{const x=10+i*102,d=PL[k],on=!removeMode&&sel===k;
-    g.fillStyle=on?'#ffe27a':'#d9cfa8';rr(x,6,96,88,8);g.fill();g.strokeStyle=on?'#fff':'#7a6a3a';g.lineWidth=3;g.stroke();
-    drawPlayer(k,x+48,42,.53,null);goldBall(x+27,82,7);text(d.cost,x+41,82,15,'#222','left');
-    if(gold<d.cost){g.fillStyle='rgba(0,0,0,.3)';rr(x,6,96,88,8);g.fill();}
-    if(cds[k]>0){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+2,8,92,84*cds[k]/d.cd);text(Math.ceil(cds[k]/60)+'s',x+48,50,22);}});
+  vis().forEach((k,i)=>{const x=10+i*86,d=PL[k],on=!removeMode&&sel===k;
+    g.fillStyle=on?'#ffe27a':'#d9cfa8';rr(x,6,82,88,8);g.fill();g.strokeStyle=on?'#fff':'#7a6a3a';g.lineWidth=3;g.stroke();
+    drawPlayer(k,x+41,42,.5,null);goldBall(x+22,82,7);text(d.cost,x+35,82,15,'#222','left');
+    if(gold<d.cost){g.fillStyle='rgba(0,0,0,.3)';rr(x,6,82,88,8);g.fill();}
+    if(cds[k]>0){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+2,8,78,84*cds[k]/d.cd);text(Math.ceil(cds[k]/60)+'s',x+41,50,22);}});
   goldBall(542,26,13);text(gold,560,26,22,'#fff','left');
-  text('M'+(lv+1),532,62,15,'#fff','left');
+  text(LS[lv],532,62,15,'#fff','left');
   g.fillStyle='#222';g.fillRect(566,56,86,12);g.fillStyle='#e74747';g.fillRect(566,56,86*Math.min(1,killed/LV[lv].n),12);
 
   // 1. Nút Thẻ Đỏ - đuổi/gỡ cầu thủ
@@ -378,8 +398,8 @@ function drawPlay(){
     btn(300,316,300,58,'Chơi lại màn này',()=>{start(lv);},'#e9c747');
     btn(300,388,300,58,'Chọn màn / Menu',()=>{paused=false;scene='levels';},'#cfd8c8');
   }
-  if(scene==='win'){overlay(.7);text('CHIẾN THẮNG!',450,220,50,'#ffe27a');text('Zombie đã hạ: '+killed,450,275,24);
-    if(lv<4)btn(300,320,300,70,'Màn tiếp theo',()=>start(lv+1));btn(300,405,300,60,'Chọn màn',()=>{scene='levels'},'#cfd8c8');}
+  if(scene==='win'){overlay(.7);text(lv===5?'VÔ ĐỊCH!':'CHIẾN THẮNG!',450,220,50,'#ffe27a');text('Zombie đã hạ: '+killed,450,275,24);
+    if(lv<5)btn(300,320,300,70,'Tiếp: '+LN[lv+1],()=>start(lv+1));btn(300,405,300,60,'Chọn màn',()=>{scene='levels'},'#cfd8c8');}
   if(scene==='lose'){overlay(.75);text('THUA RỒI!',450,220,50,'#ff8a7a');text('Zombie đã vào khung thành',450,275,24);
     btn(300,320,300,70,'Chơi lại',()=>start(lv));btn(300,405,300,60,'Chọn màn',()=>{scene='levels'},'#cfd8c8');}}
 
@@ -388,9 +408,11 @@ function drawMenu(){
   goldBall(450,150,46,frame*.01);text('PVZ BÓNG ĐÁ',450,250,58,'#fff');text('Bảo vệ khung thành khỏi zombie!',450,300,22,'#e9e9c8');
   btn(350,350,200,76,'CHƠI',()=>{scene='levels'});}
 function drawLevels(){
-  g.fillStyle='#17301c';g.fillRect(0,0,W,H);text('Chọn màn',450,110,44);
-  for(let i=0;i<5;i++){const x=55+i*160,ok=i<sv.unlocked;
-    btn(x,230,150,120,ok?'Màn '+(i+1):'🔒',ok?()=>start(i):null,ok?'#e9c747':'#777');}
+  g.fillStyle='#17301c';g.fillRect(0,0,W,H);text('Chọn vòng đấu',450,110,44);
+  const UH={1:'Mở khóa: Cầu thủ cánh',2:'Mở khóa: Sút xa',3:'Mở khóa: Đội trưởng',5:'Boss: 3 cầu thủ đen khổng lồ'};
+  for(let i=0;i<LN.length;i++){const x=70+(i%3)*260,y=190+Math.floor(i/3)*150,ok=i<sv.unlocked;
+    btn(x,y,240,120,ok?LN[i]:'🔒 '+LN[i],ok?()=>start(i):null,ok?'#e9c747':'#777');
+    if(UH[i])text(UH[i],x+120,y+100,14,ok?'#3a2d00':'#444');}
   btn(20,520,130,56,'Quay lại',()=>{scene='menu'},'#cfd8c8');}
 
 function draw(){
@@ -418,7 +440,7 @@ c.addEventListener('pointerdown',e=>{e.preventDefault();
   if(inRect(x,y,774,14,48,68)){start(lv);return;}
   if(inRect(x,y,828,14,62,68)){paused=true;return;}
   if(collect(x,y))return;
-  if(y<TOP){ORDER.forEach((k,i)=>{if(inRect(x,y,10+i*102,6,96,88)){sel=k;removeMode=false;}});return;}
+  if(y<TOP){vis().forEach((k,i)=>{if(inRect(x,y,10+i*86,6,82,88)){sel=k;removeMode=false;}});return;}
   plantAt(Math.floor((y-TOP)/CELL),Math.floor(x/CELL));
 },{passive:false});
 
