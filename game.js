@@ -10,6 +10,7 @@ boardImg.onload=()=>{boardReady=true};boardImg.src='san-bong.jpg';
 // ===== SPRITESHEET (cầu thủ: hàng = loại cây, khung 128x128, cột 0-3 đứng yên, 4-7 hành động; zombie khung 100x100: cột 0-3 đi, 4-7 cắn, hàng 3-5 là bản đóng băng) =====
 function ld(s){const i=new Image();i.src=s;return i}
 const SP={pl:ld('cau-thu.png'),zb:ld('zombie.png'),it:ld('vat-pham.png'),bn:ld('bang-ghe.jpg'),mw:ld('ho-ve.png'),ef:ld('hieu-ung.png')};
+SP.ib=ld('isagi-bong.png');   // bóng sút của Isagi: 1024x512, ô 128x128; hàng 0 sút thường, 1 Direct Shot, 2 sút thường Flow, 3 Direct Shot Flow; cột 0-3 bóng bay (đuôi bên trái), cột 4-7 nổ khi trúng
 SP.is=ld('isagi.png');   // isagi.png: 800x800, ô 100x100, 60 khung (xem bảng frame trong khối ISAGI)
 function ok(i){return i.complete&&i.naturalWidth>0}
 
@@ -121,6 +122,7 @@ const BOMB_IDLE=40,BOMB_ACT=48;
 // ===== TRẠNG THÁI =====
 let scene='intro',introT=0,lv=0,gold=150,sel='str',removeMode=false,pl=[],zs=[],shots=[],balls=[],parts=[],txts=[],cds={},btns=[];
 let frame=0,skyT=0,spawnT=0,spawned=0,killed=0,bigDone=false,paused=false,notice='',noticeT=0,shake=0;
+let endless=false,wave=1;   // chế độ vô tận: wave = đợt hiện tại
 let isagi=null,isaShots=[],isaFx=[];   // Isagi Yoichi (tối đa 1), đạn Direct Shot, hiệu ứng cú sút thường
 const rnd=Math.random;let rings=[];
 // Hộ vệ cuối hàng (thay máy cắt cỏ): mỗi hàng 1 người, zombie chạm mép trái thì lao dọc hàng hạ hết zombie rồi biến mất
@@ -134,8 +136,8 @@ function makeQueue(L){const q=[];['n','cone','bucket'].forEach((t,i)=>{for(let k
 function vis(){return ORDER.filter(k=>PL[k].unlock<=lv)}
 function newMowers(){return [0,1,2,3,4].map(r=>({row:r,x:34,run:false,t:0}))}
 function say(m){notice=m;noticeT=110}
-function start(i){lv=i;scene='play';isagi=null;isaShots=[];isaFx=[];gold=150;sel='str';removeMode=false;pl=[];zs=[];shots=[];balls=[];parts=[];txts=[];rings=[];mowers=newMowers();zq=makeQueue(LV[i]);
-  ORDER.forEach(k=>cds[k]=0);frame=0;skyT=0;spawnT=600;spawned=0;killed=0;bigDone=false;paused=false;shake=0;say(LN[i]+': sẵn sàng!');}
+function start(i,e){lv=i;endless=!!e;wave=1;scene='play';isagi=null;isaShots=[];isaFx=[];gold=150;sel='str';removeMode=false;pl=[];zs=[];shots=[];balls=[];parts=[];txts=[];rings=[];mowers=newMowers();zq=makeQueue(curL());
+  ORDER.forEach(k=>cds[k]=0);frame=0;skyT=0;spawnT=600;spawned=0;killed=0;bigDone=false;paused=false;shake=0;say(endless?'Vô tận - Đợt 1: sẵn sàng!':LN[i]+': sẵn sàng!');}
 function win(){scene='win';removeMode=false;if(lv<5&&sv.unlocked<lv+2){sv.unlocked=lv+2;save();}sfxWin();}
 function lose(){if(scene!=='play')return;scene='lose';removeMode=false;sfxLose();}
 
@@ -166,15 +168,15 @@ function plantAt(r,col){if(r<0||r>=ROWS||col<0||col>=COLS)return;
 function boom(p){const px=p.col*CELL+50,py=TOP+p.row*CELL+50;
   zs.forEach(z=>{if(Math.hypot(z.x-px,TOP+z.row*CELL+50-py)<150)z.hp-=45});
   p.hp=0;burst(px,py,'#ff7a2a',40);burst(px,py,'#ffd23d',24);burst(px,py,'#fff',10);rings.push({x:px,y:py,r:20,l:26},{x:px,y:py,r:5,l:20});shake=22;sfxBoom();}
-function spawnZ(L){const t=zq.pop()||'n',d=ZT[t];
-  zs.push({row:Math.floor(rnd()*ROWS),x:W+20,hp:d.hp,max:d.hp,type:t,sp:d.sp*(.9+rnd()*.25),bite:0,slow:0,hit:0,ph:rnd()*6});spawned++;if(t==='boss')sfxBoss();}
+function spawnZ(L){const t=zq.pop()||'n',d=ZT[t],m=waveMul(),hp=Math.round(d.hp*m.hp);
+  zs.push({row:Math.floor(rnd()*ROWS),x:W+20,hp:hp,max:hp,type:t,sp:d.sp*m.sp*(.9+rnd()*.25),bite:0,slow:0,hit:0,ph:rnd()*6});spawned++;if(t==='boss')sfxBoss();}
 
 
 // ===== ISAGI YOICHI (hồ sơ V1.1) =====
 // Hệ thống độc lập: Isagi không nằm trong mảng pl (không đứng theo ô), có tọa độ x/y riêng. Đơn vị thời gian: frame (60 = 1 giây).
 // Khung trong isagi.png: idle 0-3 | chạy 4-11 | chạy chéo 12-19 | sút thường 20-24 | Direct Shot 25-30 | kích hoạt Flow 31-36 | chạy Flow 37-44 | sút Flow 45-50 | bị thương 51-53 | chết 54-59
 const ISAGI={maxHp:650,speed:1.5,flowSpeed:2.4,dmg:3,flowDmg:4,gap:108,flowGap:72,dsDmg:12,flowDsDmg:18,dsCd:360,dsRange:350,dsSpeed:12,
-  hitRange:220,detect:350,stand:200,scan:15,maxEn:100,flowT:720};
+  hitRange:220,detectC:4,detectR:4,scan:15,maxEn:100,flowT:720};
 const IH={x:610,y:540,w:280,h:52};   // bảng năng lượng + nút Absolute Adaptation (góc dưới phải sân)
 function slotW(){return vis().length>6?72:86}   // 7 ô cầu thủ trên thanh trên thì co hẹp lại cho vừa
 function zy(z){return TOP+z.row*CELL+50}
@@ -193,10 +195,12 @@ function spawnIsagi(r,col){
   if(getPl(r,col)){sfxDeny();return say('Ô này đã có cầu thủ!');}
   if(zclear(x,y)<1){sfxDeny();return say('Ô này có zombie!');}
   gold-=d.cost;cds.isa=d.cd;
-  isagi={x,y,hp:ISAGI.maxHp,en:0,flow:0,fon:0,dir:1,t:0,atkT:60,dsT:0,tg:null,scanT:0,path:[],pathT:0,run:false,vx:0,vy:0,atk:null,hit:0,dying:0};
+  isagi={x,y,hp:ISAGI.maxHp,en:0,flow:0,fon:0,dir:1,t:0,atkT:60,dsT:0,tg:null,scanT:0,path:[],pathT:0,run:false,gc:null,home:{r,c:col},homing:false,vx:0,vy:0,atk:null,hit:0,dying:0};   // home: ô người chơi đặt Isagi, quay về đây khi hết zombie
   burst(x,y,'#4aa3ff',16);sfxPlant('isa');say('Isagi Yoichi xuất hiện!');}
 function isaTouch(z){return isagi&&!isagi.dying&&isagi.x<z.x+10&&z.x-isagi.x<(z.type==='boss'?95:52)&&Math.abs(zy(z)-isagi.y)<42}
-function isaValid(z){return z.hp>0&&z.x<W-5&&(isagi.flow>0||Math.hypot(z.x-isagi.x,zy(z)-isagi.y)<=ISAGI.detect)}
+function isaCol(){return Math.max(0,Math.min(COLS-1,Math.floor(isagi.x/CELL)))}
+// Phát hiện zombie trong vùng ±2 ô ngang và ±2 ô dọc quanh ô Isagi đang đứng (Flow: toàn sân)
+function isaValid(z){return z.hp>0&&z.x<W-5&&(isagi.flow>0||(Math.abs(Math.floor(z.x/CELL)-isaCol())<=ISAGI.detectC&&Math.abs(z.row-isaRow())<=ISAGI.detectR))}
 // Meta Vision: điểm ưu tiên mục tiêu
 function calculateTargetScore(z){let s={n:10,cone:20,bucket:30,boss:50}[z.type]||10;
   if(z.x<220)s+=40;   // gần vạch trái (khung thành)
@@ -205,7 +209,7 @@ function calculateTargetScore(z){let s={n:10,cone:20,bucket:30,boss:50}[z.type]|
 function scanIsagiTargets(){const a=isagi;let best=null,bs=-1e9;
   for(const z of zs){if(!isaValid(z))continue;const s=calculateTargetScore(z);if(s>bs){bs=s;best=z;}}
   if(a.tg&&isaValid(a.tg)&&bs<calculateTargetScore(a.tg)+15)return;   // không đổi mục tiêu nếu chưa có mối đe dọa đáng kể hơn
-  if(best!==a.tg){a.tg=best;a.path=[];a.pathT=0;}}
+  if(best!==a.tg){a.tg=best;a.path=[];a.pathT=0;a.gc=null;}}
 function lineClear(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/15);for(let i=1;i<=n;i++){const px=x0+(x1-x0)*i/n,py=y0+(y1-y0)*i/n;if(zclear(px,py)<1.1||plClear(px,py)<ISA_M)return false;}return true}
 // Tìm đường: đi thẳng nếu thông thoáng, nếu không thì A* trên lưới 5x9 (ô có zombie bị chặn, cho đi chéo), điểm cuối là tọa độ thực
 function findIsagiPath(gx,gy){const a=isagi;if(lineClear(a.x,a.y,gx,gy))return[{x:gx,y:gy}];
@@ -230,20 +234,36 @@ function isaStep(vx,vy){const a=isagi,o=zclear(a.x,a.y),po=plClear(a.x,a.y);
     const nx=Math.max(45,Math.min(W-45,a.x+mx)),ny=Math.max(TOP+50,Math.min(TOP+450,a.y+my));
     if(nx===a.x&&ny===a.y)continue;const n=zclear(nx,ny);
     const pn=plClear(nx,ny);if((n>=1||n>o)&&(pn>=ISA_M||pn>po)){a.vx=nx-a.x;a.vy=ny-a.y;a.x=nx;a.y=ny;return;}}}
-// Chọn điểm đứng sút: ưu tiên cùng hàng với mục tiêu, cách ~200px, không nằm trong ô cầu thủ; nếu không có thì lấy ô trống gần nhất trong tầm đòn thường
-function isaGoal(z){const gy=zy(z);
-  for(const s of[1,-1])for(const d of[200,170,230,140,260,110,290,80,320,50,340]){
-    const x=Math.max(50,Math.min(W-50,z.x-s*d)),dd=Math.abs(x-z.x);if(dd<40||dd>ISAGI.dsRange)continue;
-    if(plClear(x,gy)>=ISA_M&&zclear(x,gy)>=1)return{x,y:gy};}
+// Điểm đến luôn là TÂM MỘT Ô: ô không có cầu thủ, không có zombie, cùng hàng với mục tiêu (để Direct Shot bay thẳng) và trong tầm sút.
+// Zombie ở phía trước thì không chọn ô nằm sau Isagi (không lùi); chọn ô gần nhất để di chuyển ít nhất.
+function isaCellOk(z,r,c){const a=isagi,r0=isaRow(),c0=isaCol(),cx=c*CELL+50;
+  if(getPl(r,c))return false;
+  if(!(r===r0&&c===c0)&&zs.some(q=>q.hp>0&&q.row===r&&Math.floor(q.x/CELL)===c))return false;
+  if(z.x>a.x){if(c<c0||cx>z.x-30)return false;}else if(cx<z.x+30)return false;
+  return r===z.row&&Math.abs(z.x-cx)<=ISAGI.dsRange-10;}
+function isaGoal(z){const a=isagi,r0=isaRow(),c0=isaCol();
+  if(a.gc&&isaCellOk(z,a.gc.r,a.gc.c))return a.gc;   // giữ ô đã chọn nếu còn hợp lệ, tránh đổi ô liên tục
   let best=null,bd=1e9;
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const x=c*CELL+50,y=TOP+r*CELL+50;if(plClear(x,y)<ISA_M||zclear(x,y)<1||Math.hypot(x-z.x,y-gy)>ISAGI.hitRange)continue;
-    const d=Math.hypot(x-isagi.x,y-isagi.y);if(d<bd){bd=d;best={x,y};}}
-  return best;}
-// Isagi đứng cách mục tiêu ~200px cùng hàng (vị trí thuận lợi để sút), tốc độ chéo được chuẩn hóa
-function moveIsagi(){const a=isagi,z=a.tg;a.vx=a.vy=0;if(!z||!isaValid(z))return;
-  const gl=isaGoal(z);if(!gl){a.run=false;return;}
-  const gx=gl.x,gy=gl.y,d=Math.hypot(gx-a.x,gy-a.y);
-  if(d<=3)a.run=false;else if(d>10)a.run=true;if(!a.run)return;
+  for(let c=0;c<COLS;c++)if(isaCellOk(z,z.row,c)){const d=Math.abs(c-c0)+Math.abs(z.row-r0);if(d<bd){bd=d;best={r:z.row,c};}}
+  if(!best)for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){   // không có ô cùng hàng: lấy ô trống gần nhất trong tầm đòn thường
+    if(getPl(r,c)||zs.some(q=>q.hp>0&&q.row===r&&Math.floor(q.x/CELL)===c)||(z.x>a.x&&c<c0))continue;
+    if(Math.hypot(c*CELL+50-z.x,TOP+r*CELL+50-zy(z))>ISAGI.hitRange)continue;
+    const d=Math.abs(c-c0)+Math.abs(r-r0);if(d<bd){bd=d;best={r,c};}}
+  if(!best)best={r:r0,c:c0};
+  if(!a.gc||a.gc.r!==best.r||a.gc.c!==best.c)a.path=[];
+  return a.gc=best;}
+// Ô quay về: ô gốc do người chơi đặt; nếu ô đó đang có cầu thủ/zombie thì lấy ô trống gần ô gốc nhất
+function isaHomeCell(){const a=isagi,h=a.home,r0=isaRow(),c0=isaCol();let best=null,bd=1e9;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(getPl(r,c))continue;
+    if(!(r===r0&&c===c0)&&zs.some(q=>q.hp>0&&q.row===r&&Math.floor(q.x/CELL)===c))continue;
+    const d=Math.abs(r-h.r)+Math.abs(c-h.c);if(d<bd){bd=d;best={r,c};}}
+  return best||{r:r0,c:c0};}
+function moveIsagi(){const a=isagi,z=a.tg;a.vx=a.vy=0;let gl;
+  if(z&&isaValid(z)){gl=isaGoal(z);a.homing=false;}
+  else{a.tg=null;a.gc=null;if(!a.homing){a.homing=true;a.path=[];}gl=isaHomeCell();}   // hết zombie trong tầm: quay về ô gốc rồi đứng yên
+  const gx=gl.c*CELL+50,gy=TOP+gl.r*CELL+50,d=Math.hypot(gx-a.x,gy-a.y);
+  if(d<=3){if(a.run&&a.homing)a.dir=1;a.run=false;a.x=gx;a.y=gy;}else a.run=true;   // đến nơi thì đứng chính giữa ô
+  if(!a.run)return;
   if(--a.pathT<=0||!a.path.length){a.pathT=15;a.path=findIsagiPath(gx,gy);}
   let w=a.path[0];while(w&&Math.hypot(w.x-a.x,w.y-a.y)<2){a.path.shift();w=a.path[0];}
   if(!w)return;const dx=w.x-a.x,dy=w.y-a.y,l=Math.hypot(dx,dy),st=Math.min(a.flow>0?ISAGI.flowSpeed:ISAGI.speed,l);
@@ -252,7 +272,7 @@ function addIsagiEnergy(n){const a=isagi;if(!a||a.dying||a.flow>0)return;const w
 function isaHurt(z,d){const was=z.hp>0;z.hp-=d;z.hit=6;burst(z.x,zy(z),isagi&&isagi.flow>0?'#7fd0ff':'#fff',5);sfxHit(false);
   if(was&&z.hp<=0)addIsagiEnergy(z.type==='boss'?25:10);}
 function isagiNormalAttack(z){const a=isagi,fl=a.flow>0;a.dir=Math.sign(z.x-a.x)||a.dir;a.atkT=fl?ISAGI.flowGap:ISAGI.gap;a.atk={type:'kick',t:0,len:20};
-  isaFx.push({x0:a.x+a.dir*24,y0:a.y+26,x1:z.x,y1:zy(z),t:0,l:8,fl});isaHurt(z,fl?ISAGI.flowDmg:ISAGI.dmg);addIsagiEnergy(5);sfxKick(fl);}
+  isaFx.push({x0:a.x+a.dir*24,y0:a.y+26,x1:z.x,y1:zy(z),t:0,l:8,fl},{k:'i',x:z.x,y:zy(z),t:-8,l:16,row:fl?2:0,sc:.7});isaHurt(z,fl?ISAGI.flowDmg:ISAGI.dmg);addIsagiEnergy(5);sfxKick(fl);}
 function isagiDirectShot(z){const a=isagi,fl=a.flow>0;a.dir=Math.sign(z.x-a.x)||a.dir;a.dsT=ISAGI.dsCd;a.atk={type:'ds',t:0,len:24};
   isaShots.push({x:a.x+a.dir*30,y:a.y,dir:a.dir,l:ISAGI.dsRange,hit:new Set(),got:false,fl,dmg:fl?ISAGI.flowDsDmg:ISAGI.dsDmg,t:0});sfxPierce();}
 function activateAbsoluteAdaptation(){const a=isagi;if(!a||a.dying)return;
@@ -265,7 +285,7 @@ function damageIsagi(n){const a=isagi;if(!a||a.dying)return;a.hp-=n;a.hit=18;
 function updateIsagi(){
   for(let i=isaShots.length-1;i>=0;i--){const s=isaShots[i];s.t++;s.x+=s.dir*ISAGI.dsSpeed;s.l-=ISAGI.dsSpeed;
     for(const z of zs)if(z.hp>0&&!s.hit.has(z)&&Math.abs(z.x-s.x)<(z.type==='boss'?60:32)&&Math.abs(zy(z)-s.y)<40){
-      s.hit.add(z);isaHurt(z,s.dmg);if(!s.got){s.got=true;addIsagiEnergy(15);}}   // +15 năng lượng cho cả cú sút, không cộng theo từng zombie
+      s.hit.add(z);isaHurt(z,s.dmg);isaFx.push({k:'i',x:z.x,y:zy(z),t:0,l:16,row:s.fl?3:1,sc:1.1});if(!s.got){s.got=true;addIsagiEnergy(15);}}   // +15 năng lượng cho cả cú sút, không cộng theo từng zombie
     if(s.l<=0||s.x<-40||s.x>W+40)isaShots.splice(i,1);}
   for(let i=isaFx.length-1;i>=0;i--)if(++isaFx[i].t>=isaFx[i].l)isaFx.splice(i,1);
   const a=isagi;if(!a)return;
@@ -301,12 +321,17 @@ function drawIsagi(o){const a=isagi,ic=o&&o.icon,x=ic?o.x:a.x,y=ic?o.y:a.y,sz=ic
   if(!ic&&!a.dying){const by=y+46;g.fillStyle='#333';g.fillRect(x-25,by,50,5);g.fillStyle=a.flow>0?'#6fd0ff':'#48d348';g.fillRect(x-25,by,50*Math.max(0,a.hp/ISAGI.maxHp),5);}}
 function drawIsaFx(){
   for(const s of isaShots){g.save();g.translate(s.x,s.y+26);if(s.dir<0)g.scale(-1,1);
-    if(s.fl&&ok(SP.it)){g.shadowColor='#4aa3ff';g.shadowBlur=14;g.rotate(s.t*.4);g.drawImage(SP.it,128,0,64,64,-24,-24,48,48);}
+    if(ok(SP.ib)){const sz=150;g.drawImage(SP.ib,(Math.floor(s.t/3)%4)*128,(s.fl?3:1)*128,128,128,-sz*.74,-sz/2,sz,sz);}   // bóng ở nửa phải ô, đuôi lửa kéo về bên trái
+    else if(s.fl&&ok(SP.it)){g.rotate(s.t*.4);g.drawImage(SP.it,128,0,64,64,-24,-24,48,48);}
     else if(ok(SP.ef)){g.drawImage(SP.ef,(Math.floor(s.t/3)%4)*128,0,128,128,-100,-64,128,128);}
     else{g.fillStyle=s.fl?'#7fd0ff':'#ffb347';g.beginPath();g.arc(0,0,10,0,7);g.fill();}
     g.restore();}
-  for(const q of isaFx){const k=q.t/q.l;g.fillStyle=q.fl?'#9fe6ff':'#fff';g.strokeStyle=q.fl?'#2f7ad8':'#222';g.lineWidth=2;
-    g.beginPath();g.arc(q.x0+(q.x1-q.x0)*k,q.y0+(q.y1-q.y0)*k,8,0,7);g.fill();g.stroke();}
+  for(const q of isaFx){
+    if(q.k==='i'){if(q.t<0||!ok(SP.ib))continue;const sz=128*q.sc;g.drawImage(SP.ib,(4+Math.min(3,q.t>>2))*128,q.row*128,128,128,q.x-sz/2,q.y-sz/2,sz,sz);continue;}   // hiệu ứng nổ
+    const k=q.t/q.l,bx=q.x0+(q.x1-q.x0)*k,by=q.y0+(q.y1-q.y0)*k;
+    if(ok(SP.ib)){const sz=100;g.save();g.translate(bx,by);g.rotate(Math.atan2(q.y1-q.y0,q.x1-q.x0));
+      g.drawImage(SP.ib,(Math.floor(q.t/2)%4)*128,(q.fl?2:0)*128,128,128,-sz*.74,-sz/2,sz,sz);g.restore();continue;}
+    g.fillStyle=q.fl?'#9fe6ff':'#fff';g.strokeStyle=q.fl?'#2f7ad8':'#222';g.lineWidth=2;g.beginPath();g.arc(bx,by,8,0,7);g.fill();g.stroke();}
   const a=isagi;if(a&&!a.dying&&a.tg&&a.tg.hp>0&&scene==='play'){const z=a.tg;g.fillStyle='rgba(74,163,255,.9)';   // dấu Meta Vision trên mục tiêu
     g.beginPath();g.moveTo(z.x,zy(z)-(z.type==='boss'?150:84));g.lineTo(z.x-8,zy(z)-(z.type==='boss'?166:100));g.lineTo(z.x+8,zy(z)-(z.type==='boss'?166:100));g.closePath();g.fill();}}
 function drawIsaHud(){const a=isagi;if(!a||a.dying)return;const full=a.en>=ISAGI.maxEn,fl=a.flow>0;
@@ -320,6 +345,79 @@ function drawIsaHud(){const a=isagi;if(!a||a.dying)return;const full=a.en>=ISAGI
   g.fillStyle=fl?'#3a6ea8':full?'#46c8ff':'#556';rr(bx,by,bw,bh,8);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
   text(fl?'FLOW '+Math.ceil(a.flow/60)+'s':'FLOW',bx+bw/2,by+bh/2,16,full||fl?'#fff':'#aab');}
 
+// ===== CHẾ ĐỘ VÔ TẬN =====
+// Hết một đợt thì đợt kế tiếp xuất hiện NGAY TRÊN tình hình đang chơi (cầu thủ, bóng vàng, hồi chiêu, Isagi, hộ vệ đều giữ nguyên). Đợt càng sau càng khó.
+function waveCfg(w){const boss=w%5===0?Math.min(6,1+Math.floor(w/10)):0,n0=Math.min(60,5+Math.floor(w*3)),rest=n0-boss;
+  const cone=Math.round(rest*Math.min(.4,.06*w)),bucket=Math.round(rest*Math.max(0,Math.min(.45,.045*w-.02))),nor=Math.max(0,rest-cone-bucket);
+  return{n:nor+cone+bucket+boss,gap:Math.max(110,640-w*38),c:[nor,cone,bucket,boss]};}   // số zombie tăng, sinh dày hơn, nón/xô nhiều hơn, boss mỗi 5 đợt
+function curL(){return endless?waveCfg(wave):LV[lv]}
+function waveMul(){return endless?{hp:Math.min(3,1+.06*(wave-1)),sp:Math.min(1.6,1+.015*(wave-1))}:{hp:1,sp:1}}   // zombie trâu hơn và nhanh hơn theo đợt
+function nextWave(){sv.best=Math.max(sv.best||0,wave);save();wave++;spawned=0;killed=0;bigDone=false;zq=makeQueue(curL());spawnT=300;say('Đợt '+wave+' sắp tới!');whistle();}
+
+// ===== ALBUM: thông tin hoạt ảnh + thông số của hộ vệ, cầu thủ, zombie =====
+// Mỗi mục có: danh sách hoạt ảnh (ảnh, hàng, khung bắt đầu, số khung, số frame game cho mỗi khung) để xem trực tiếp, và các dòng thông số lấy thẳng từ các bảng PL / ZT / ISAGI / LV nên luôn khớp với game.
+let albTab=0,albSel=0,albAn=0,albT=0;
+const ALB_TABS=['Hộ vệ','Cầu thủ','Zombie'];
+const vn=v=>String(Math.round(v*100)/100).replace('.',',');
+const pa=(n,im,row,c0,cnt,st)=>({n,im,row,c0,cnt,st});   // st = số frame game cho mỗi khung hình (60 frame = 1 giây)
+function plE(k,acts,lines){const d=PL[k],r=ORDER.indexOf(k),st=k==='bomb'?10:12;
+  return{name:d.n+' (áo số '+d.num+')',anims:[pa('Đứng yên','pl',r,0,4,st)].concat(acts),
+    stats:['Giá '+d.cost+' bóng vàng · hồi chiêu '+vn(d.cd/60)+' giây','Máu '+d.hp+' · mở khóa: '+LN[d.unlock]].concat(lines),
+    sheet:()=>'cau-thu.png · hàng '+r+' · ô 128×128 · 8 cột'};}
+function zE(t,name,row,nf,lines,zsc){const d=ZT[t],idx={n:0,cone:1,bucket:2,boss:3}[t],at=LV.map((L,i)=>(L.c[idx]||0)>0?LS[i]:null).filter(Boolean).join(', ');
+  return{name,zsc,anims:[pa('Đi','zb',row,0,nf,6),pa('Cắn (rung nhẹ)','zb',row,0,nf,4),pa('Bị làm chậm (bóng băng)','zb',row+3,0,nf,6)],
+    stats:['Máu '+d.hp+' · tốc độ '+vn(d.sp)+' px/frame (≈'+Math.round(d.sp*60)+' px/giây)',
+      t==='boss'?'Cắn: 25% máu tối đa của mục tiêu mỗi 0,8 giây':'Cắn: 20 sát thương mỗi 0,8 giây (48 frame)',
+      'Xuất hiện ở: '+(at||'—')].concat(lines,['Vô tận: máu và tốc độ tăng dần theo đợt']),
+    sheet:()=>'zombie.png · hàng '+row+' (đóng băng: hàng '+(row+3)+') · ô '+(ok(SP.zb)?Math.round(SP.zb.naturalWidth/8)+'×'+Math.round(SP.zb.naturalHeight/6):'?')+' · '+nf+' khung chạy'};}
+let ALBC=null;function albData(){return ALBC||(ALBC=albBuild())}   // dựng khi mở Album lần đầu (cần ZF và ảnh đã khai báo)
+function albBuild(){return [
+  [{name:'Hộ vệ (Tsubasa)',anims:[pa('Đứng canh','mw',0,0,4,12),pa('Lao ra dọc hàng','mw',0,4,4,5)],
+    stats:['Mỗi hàng có 1 hộ vệ (5 người), đứng ở vạch trắng bên trái','Kích hoạt khi có zombie chạm mép trái của hàng đó','Lao dọc hàng 9 px/frame rồi biến mất khỏi sân','Zombie thường/nón/xô chạm vào: bị hạ ngay','Boss: chỉ bị trừ 150 máu (mỗi boss 1 lần)','Mất hộ vệ mà zombie vào mép trái = thua','Không đặt được cầu thủ vào ô đang có hộ vệ'],
+    sheet:()=>'ho-ve.png · 1 hàng · ô 128×128 · vẽ 118 px'}],
+  [plE('mid',[pa('Tạo bóng vàng','pl',0,4,4,3.5)],['Cứ 7 giây tạo 1 bóng vàng (+25)','Bóng rơi từ trên xuống, chạm để nhặt','Không tấn công']),
+   plE('str',[pa('Sút bóng','pl',1,4,4,3.5)],['Bắn bóng 2 sát thương mỗi 1,2 giây','Chỉ bắn khi hàng có zombie phía trước','Bóng bay 6 px/frame']),
+   plE('gk',[],['Tường chắn, không tấn công','Máu gấp hơn 5 lần cầu thủ thường','Chỉ có hoạt ảnh đứng yên trong game']),
+   plE('def',[pa('Sút bóng băng','pl',3,4,4,3.5)],['Bắn bóng băng 2 sát thương','Zombie trúng bị chậm 50% trong 4 giây','Nhịp bắn 1,2 giây']),
+   plE('bomb',[pa('Nạp lửa rồi phát nổ','pl',4,4,4,12)],['Tự nổ sau '+vn((BOMB_IDLE+BOMB_ACT)/60)+' giây ('+(BOMB_IDLE+BOMB_ACT)+' frame)','Nổ: 45 sát thương, bán kính 150 px','Dùng 1 lần, biến mất sau khi nổ']),
+   plE('cap',[pa('Sút xuyên hàng','pl',5,4,4,3.5)],['Mỗi 6 giây sút 1 quả xuyên cả hàng','3 sát thương cho mỗi zombie bị xuyên','Cầu thủ ở 4 ô kề bắn nhanh hơn ≈25%','Có vòng hào quang dưới chân']),
+   {name:'Isagi Yoichi (áo số 11)',anims:[pa('Đứng yên','is',0,0,4,12),pa('Chạy ngang','is',0,4,8,5),pa('Chạy chéo xuống','is',0,12,8,5),pa('Sút thường','is',0,20,5,4),pa('Direct Shot','is',0,25,6,4),
+      pa('Kích hoạt Flow','is',0,31,6,6),pa('Chạy trong Flow','is',0,37,8,4),pa('Sút trong Flow','is',0,45,6,4),pa('Bị thương','is',0,51,3,6),pa('Chết','is',0,54,6,6)],
+    stats:['Giá '+PL.isa.cost+' bóng vàng · hồi chiêu '+vn(PL.isa.cd/60)+' giây','Máu '+ISAGI.maxHp+' · mở khóa: '+LN[PL.isa.unlock]+' · tốc độ '+vn(ISAGI.speed)+' px/frame',
+      'Tự chạy, tự chọn mục tiêu; không lùi, không vào ô cầu thủ','Hết zombie thì về ô gốc do người chơi đặt',
+      'Tầm nhìn ±'+ISAGI.detectC+' ô ngang, ±'+ISAGI.detectR+' ô dọc',
+      'Đòn thường '+ISAGI.dmg+' ST mỗi '+vn(ISAGI.gap/60)+'s, tầm '+ISAGI.hitRange+' px','Direct Shot '+ISAGI.dsDmg+' ST xuyên, hồi '+vn(ISAGI.dsCd/60)+'s, tầm '+ISAGI.dsRange+' px',
+      'Năng lượng: +5 đòn, +15 Direct Shot, +10 hạ zombie, +25 hạ boss','Flow '+(ISAGI.flowT/60)+'s: tốc độ '+vn(ISAGI.flowSpeed)+', ST '+ISAGI.flowDmg+'/'+ISAGI.flowDsDmg+', nhìn toàn sân'],
+    sheet:()=>'isagi.png · 800×800 · lưới 8×8 ô 100×100 · 60 khung (bóng: isagi-bong.png)'}],
+  [zE('n','Zombie thường',0,ZF.n,['Hộ vệ chạm vào: bị hạ ngay'],1.35),zE('cone','Zombie đội nón',1,ZF.cone,['Hộ vệ chạm vào: bị hạ ngay'],1.35),
+   zE('bucket','Zombie đội xô',2,ZF.bucket,['Hộ vệ chạm vào: bị hạ ngay'],1.35),zE('boss','Boss: cầu thủ đen khổng lồ',2,ZF.boss,['Vẽ to gấp 1,8 lần','Hộ vệ chỉ trừ 150 máu mỗi boss'],.85*1.8)]];}
+function fitText(s,x,y,size,maxW,col,al){g.font='bold '+size+'px Arial';while(size>10&&g.measureText(s).width>maxW){size--;g.font='bold '+size+'px Arial';}text(s,x,y,size,col,al);}
+function chip(x,y,w,h,label,on,fn){g.fillStyle=on?'#e9c747':'#2d4a31';rr(x,y,w,h,8);g.fill();g.strokeStyle=on?'#fff':'#5f8a63';g.lineWidth=2;g.stroke();
+  fitText(label,x+w/2,y+h/2,16,w-14,on?'#222':'#e6f2e0');btns.push({x,y,w,h,fn});}
+function drawAlbSprite(a,cx,feet,zsc){const i=a.c0+Math.floor(albT/a.st)%a.cnt;
+  if(a.im==='pl'&&ok(SP.pl)){const sz=170;g.drawImage(SP.pl,i*128,a.row*128,128,128,cx-sz/2,feet-sz*.95,sz,sz);return;}
+  if(a.im==='mw'&&ok(SP.mw)){const sz=160;g.drawImage(SP.mw,i*128,0,128,128,cx-sz/2,feet-sz*.95,sz,sz);return;}
+  if(a.im==='zb'&&ok(SP.zb)){const zw=SP.zb.naturalWidth/8,zh=SP.zb.naturalHeight/6,sz=118*(zsc||1.35);g.drawImage(SP.zb,i*zw,a.row*zh,zw,zh,cx-sz/2,feet-sz*110/118,sz,sz);return;}
+  if(a.im==='is'&&ok(SP.is)){const sz=190;g.drawImage(SP.is,(i%8)*100,(i>>3)*100,100,100,cx-sz/2,feet-sz*.98,sz,sz);return;}
+  text('Chưa tải ảnh',cx,feet-90,16,'#aaa');}
+function drawAlbum(){
+  g.fillStyle='#17301c';g.fillRect(0,0,W,H);text('ALBUM',450,30,34,'#ffe27a');
+  ALB_TABS.forEach((t,i)=>chip(20+i*75,58,70,38,t,albTab===i,()=>{albTab=i;albSel=0;albAn=0;albT=0;}));
+  const list=albData()[albTab],e=list[Math.min(albSel,list.length-1)],an=e.anims[Math.min(albAn,e.anims.length-1)];
+  list.forEach((q,i)=>chip(20,108+i*44,225,38,q.name,albSel===i,()=>{albSel=i;albAn=0;albT=0;}));
+  g.fillStyle='rgba(0,0,0,.35)';rr(255,52,630,470,12);g.fill();
+  fitText(e.name,275,76,24,590,'#fff','left');
+  g.fillStyle='#10240f';rr(270,96,210,246,10);g.fill();g.strokeStyle='#5f8a63';g.lineWidth=2;g.stroke();
+  g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(375,320,50,10,0,0,7);g.fill();
+  drawAlbSprite(an,375,318,e.zsc);
+  e.stats.forEach((l,i)=>fitText(l,495,106+i*21,15,380,'#f2f2e0','left'));
+  fitText(e.sheet(),495,106+e.stats.length*21+4,13,380,'#9fd0ff','left');
+  text('Hoạt ảnh (chạm để xem):',275,362,15,'#ffe27a','left');
+  const two=e.anims.length>5,cw=two?300:600;
+  e.anims.forEach((a,i)=>{const col=two?Math.floor(i/5):0,row=two?i%5:i;
+    chip(270+col*310,374+row*29,cw,26,a.n+' · khung '+a.c0+'–'+(a.c0+a.cnt-1)+' · '+vn(60/a.st)+' khung/giây',albAn===i,()=>{albAn=i;albT=0;});});
+  btn(20,530,130,50,'Quay lại',()=>{scene='menu'},'#cfd8c8');}
+
 // ===== CẬP NHẬT LOGIC =====
 function updateIntro(){
   introT++;
@@ -330,6 +428,7 @@ function updateIntro(){
 function capNear(p){return pl.some(q=>q.k==='cap'&&q.hp>0&&Math.abs(q.row-p.row)+Math.abs(q.col-p.col)===1)}
 function update(){
   if(scene==='intro'){updateIntro();return;}
+  if(scene==='album'){albT++;return;}
   if(scene!=='play'||paused)return;
   frame++;if(noticeT>0)noticeT--;if(shake>0)shake--;
   for(const k in cds)if(cds[k]>0&&--cds[k]===0&&PL[k].unlock<=lv)sfxReady();
@@ -364,11 +463,11 @@ function update(){
   for(let i=mowers.length-1;i>=0;i--){const m=mowers[i];m.t++;if(!m.run)continue;m.x+=9;
     for(const z of zs)if(z.row===m.row&&z.hp>0&&Math.abs(z.x-m.x)<55){if(z.type==='boss'){m.hit=m.hit||new Set();if(!m.hit.has(z)){m.hit.add(z);z.hp-=150;z.hit=6;}}else z.hp=0;burst(z.x,TOP+z.row*CELL+50,'#fff',10);sfxVut();}
     if(m.x>W+80)mowers.splice(i,1);}
-  const L=LV[lv];
+  const L=curL();
   if(spawned<L.n){if(--spawnT<=0){let cnt=1;
       if(!bigDone&&spawned>=Math.floor(L.n*.7)){bigDone=true;cnt=3;say('Đợt zombie lớn!');sfxBigWave();}
       for(let j=0;j<cnt&&spawned<L.n;j++)spawnZ(L);spawnT=L.gap*(.8+rnd()*.4);}}
-  else if(zs.length===0&&scene==='play')win();
+  else if(zs.length===0&&scene==='play'){if(endless)nextWave();else win();}
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.x+=q.vx;q.y+=q.vy;q.vy+=.2;if(--q.l<=0)parts.splice(i,1);}
   for(let i=txts.length-1;i>=0;i--){const q=txts[i];q.y-=.8;if(--q.l<=0)txts.splice(i,1);}
   for(let i=rings.length-1;i>=0;i--){const q=rings[i];q.r+=7;if(--q.l<=0)rings.splice(i,1);}
@@ -569,8 +668,8 @@ function drawBar(){
     if(gold<d.cost){g.fillStyle='rgba(0,0,0,.3)';rr(x,6,bw,88,8);g.fill();}
     if(cds[k]>0){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+2,8,bw-4,84*cds[k]/d.cd);text(Math.ceil(cds[k]/60)+'s',x+mx,50,cds[k]>=3600?20:22);}});
   goldBall(542,26,13);text(gold,560,26,22,'#fff','left');
-  text(LS[lv],532,62,15,'#fff','left');
-  g.fillStyle='#222';g.fillRect(566,56,86,12);g.fillStyle='#e74747';g.fillRect(566,56,86*Math.min(1,killed/LV[lv].n),12);
+  text(endless?'Đ'+wave:LS[lv],532,62,15,'#fff','left');
+  g.fillStyle='#222';g.fillRect(566,56,86,12);g.fillStyle='#e74747';g.fillRect(566,56,86*Math.min(1,killed/curL().n),12);
 
   // 1. Nút Thẻ Đỏ - đuổi/gỡ cầu thủ
   drawRedCardBtn(660,14,54,68,removeMode);
@@ -593,19 +692,23 @@ function drawPlay(){
     overlay(.65);
     text('TẠM DỪNG',450,185,46,'#fff');
     btn(300,240,300,62,'Tiếp tục',()=>{paused=false;},'#79c850');
-    btn(300,316,300,58,'Chơi lại màn này',()=>{start(lv);},'#e9c747');
-    btn(300,388,300,58,'Chọn màn / Menu',()=>{paused=false;scene='levels';},'#cfd8c8');
+    btn(300,316,300,58,endless?'Chơi lại vô tận':'Chơi lại màn này',()=>{start(lv,endless);},'#e9c747');
+    btn(300,388,300,58,endless?'Về menu':'Chọn màn / Menu',()=>{paused=false;scene=endless?'menu':'levels';},'#cfd8c8');
     audioBtns(458);
   }
   if(scene==='win'){overlay(.7);text(lv===5?'VÔ ĐỊCH!':'CHIẾN THẮNG!',450,220,50,'#ffe27a');text('Zombie đã hạ: '+killed,450,275,24);
     if(lv<5)btn(300,320,300,70,'Tiếp: '+LN[lv+1],()=>start(lv+1));btn(300,405,300,60,'Chọn màn',()=>{scene='levels'},'#cfd8c8');}
-  if(scene==='lose'){overlay(.75);text('THUA RỒI!',450,220,50,'#ff8a7a');text('Zombie đã vào khung thành',450,275,24);
-    btn(300,320,300,70,'Chơi lại',()=>start(lv));btn(300,405,300,60,'Chọn màn',()=>{scene='levels'},'#cfd8c8');}}
+  if(scene==='lose'){overlay(.75);text('THUA RỒI!',450,220,50,'#ff8a7a');text(endless?'Vô tận: vượt qua '+(wave-1)+' đợt · Kỷ lục '+(sv.best||0)+' đợt':'Zombie đã vào khung thành',450,275,24);
+    btn(300,320,300,70,'Chơi lại',()=>start(lv,endless));btn(300,405,300,60,endless?'Về menu':'Chọn màn',()=>{scene=endless?'menu':'levels'},'#cfd8c8');}}
 
 function drawMenu(){
   g.fillStyle='#17301c';g.fillRect(0,0,W,H);if(boardReady){g.globalAlpha=.5;g.drawImage(boardImg,0,50,W,500);g.globalAlpha=1;}
-  goldBall(450,150,46,frame*.01);text('PVZ BÓNG ĐÁ',450,250,58,'#fff');text('Bảo vệ khung thành khỏi zombie!',450,300,22,'#e9e9c8');
-  btn(350,350,200,76,'CHƠI',()=>{scene='levels'});audioBtns(450);}
+  goldBall(450,100,40,frame*.01);text('PVZ BÓNG ĐÁ',450,185,58,'#fff');text('Bảo vệ khung thành khỏi zombie!',450,232,22,'#e9e9c8');
+  btn(350,268,200,64,'CHƠI',()=>{scene='levels'});
+  btn(350,342,200,64,'VÔ TẬN',()=>start(5,true),'#7fd0ff');
+  btn(350,416,200,64,'ALBUM',()=>{scene='album';albTab=0;albSel=0;albAn=0;albT=0;},'#d9b6ff');
+  if(sv.best)text('Kỷ lục vô tận: '+sv.best+' đợt',450,500,16,'#e9e9c8');
+  audioBtns(520);}
 function drawLevels(){
   g.fillStyle='#17301c';g.fillRect(0,0,W,H);text('Chọn vòng đấu',450,110,44);
   const UH={1:'Mở khóa: Cầu thủ cánh',2:'Mở khóa: Sút xa',3:'Mở khóa: Đội trưởng',4:'Mở khóa: Isagi Yoichi',5:'Boss: 3 cầu thủ đen khổng lồ'};
@@ -619,6 +722,7 @@ function draw(){
   if(scene==='intro')drawIntro();
   else if(scene==='menu')drawMenu();
   else if(scene==='levels')drawLevels();
+  else if(scene==='album')drawAlbum();
   else drawPlay();}
 
 // ===== ĐIỀU KHIỂN CẢM ỨNG =====
@@ -636,7 +740,7 @@ c.addEventListener('pointerdown',e=>{e.preventDefault();
     return;
   }
   if(inRect(x,y,720,14,48,68)){muted=!muted;if(muted){victoryAudio.pause();}return;}
-  if(inRect(x,y,774,14,48,68)){start(lv);return;}
+  if(inRect(x,y,774,14,48,68)){start(lv,endless);return;}
   if(inRect(x,y,828,14,62,68)){paused=true;return;}
   if(isagi&&isagi.hp>0&&inRect(x,y,IH.x,IH.y,IH.w,IH.h)){if(inRect(x,y,IH.x+158,IH.y+6,IH.w-164,IH.h-12))activateAbsoluteAdaptation();return;}
   if(collect(x,y))return;
