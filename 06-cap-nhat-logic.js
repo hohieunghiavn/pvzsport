@@ -1,0 +1,57 @@
+// Vòng cập nhật logic: sinh zombie, va chạm, thắng/thua
+// ===== CẬP NHẬT LOGIC =====
+function updateIntro(){
+  introT++;
+  if(introT>=INTRO_FRAMES){scene='menu';frame=0;}
+}
+
+// Đội trưởng: cầu thủ ở 4 ô kề bên bắn nhanh hơn 25%, và cứ 6 giây sút 1 quả xuyên cả hàng (3 sát thương mỗi zombie)
+function capNear(p){return pl.some(q=>q.k==='cap'&&q.hp>0&&Math.abs(q.row-p.row)+Math.abs(q.col-p.col)===1)}
+function update(){
+  if(scene==='intro'){updateIntro();return;}
+  if(scene==='album'){albT++;return;}
+  if(scene!=='play'||paused)return;
+  frame++;if(noticeT>0)noticeT--;if(shake>0)shake--;
+  for(const k in cds)if(cds[k]>0&&--cds[k]===0&&PL[k].unlock<=lv)sfxReady();
+  if(++skyT>=600){skyT=0;mkBall(70+rnd()*760,105,160+rnd()*350);}
+  for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.t++;
+    if(b.fall){b.y+=1.4;if(b.y>=b.ty){b.y=b.ty;b.fall=false;}}else if(--b.life<=0)balls.splice(i,1);}
+  for(const p of pl){p.t++;if(p.anim>0)p.anim--;if(p.hit>0)p.hit--;p.pop+=(1-p.pop)*.25;
+    const r=PL[p.k].role;
+    if(r==='make'&&p.t%420===0){mkBall(p.col*CELL+50,TOP+p.row*CELL+30,TOP+p.row*CELL+75);p.anim=14;}
+    if((r==='shoot'||r==='ice')&&p.t>=(capNear(p)?58:72)&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){
+      p.t=0;p.anim=14;shots.push({row:p.row,x:p.col*CELL+80,ice:r==='ice',a:0,v:Math.floor(rnd()*2)});sfxKick(r==='ice');}
+    if(r==='cap'&&p.t>=360&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){p.t=0;p.anim=14;shots.push({row:p.row,x:p.col*CELL+80,pierce:true,hit:new Set(),a:0});sfxPierce();}
+    if(r==='bomb'){if(p.t>=BOMB_IDLE+BOMB_ACT-6)p.hit=2;if(p.t>=BOMB_IDLE+BOMB_ACT)boom(p);}}
+  if(pl.some(p=>p.hp<=0&&PL[p.k].role!=='bomb'))sfxPlantDie();pl=pl.filter(p=>p.hp>0);
+  for(let i=shots.length-1;i>=0;i--){const s=shots[i];
+    if(s.pierce){s.x+=9;s.a+=1;for(const z of zs)if(z.row===s.row&&!s.hit.has(z)&&Math.abs(z.x-s.x)<45){z.hp-=3;z.hit=6;s.hit.add(z);burst(z.x,TOP+z.row*CELL+50,'#ffb347',6);sfxPierceHit();}
+      if(s.x>W+140)shots.splice(i,1);continue;}
+    s.x+=6;s.a+=.3;
+    const z=zs.find(z=>z.row===s.row&&Math.abs(z.x-s.x)<28);
+    if(z){z.hp-=2;z.hit=6;if(s.ice)z.slow=240;else rbFx.push({x:s.x,y:TOP+s.row*CELL+50,t:0,v:s.v||0});burst(s.x,TOP+s.row*CELL+50,s.ice?'#9fdcff':'#fff',4);sfxHit(s.ice);shots.splice(i,1);}
+    else if(s.x>W)shots.splice(i,1);}
+  for(let i=rbFx.length-1;i>=0;i--)if(++rbFx[i].t>=16)rbFx.splice(i,1);
+  updateIsagi();
+  for(let i=zs.length-1;i>=0;i--){const z=zs[i];if(z.hit>0)z.hit--;if(z.slow>0)z.slow--;
+    const col=Math.floor((z.x-20)/CELL),p=getPl(z.row,col);
+    if(p&&z.x<=col*CELL+CELL-15){z.eat=true;if(++z.bite>=48){z.bite=0;p.hp-=(z.type==='boss'?Math.round(PL[p.k].hp*.25):20);p.hit=8;sfxBite();}}
+    else if(isaTouch(z)){z.eat=true;if(++z.bite>=48){z.bite=0;damageIsagi(z.type==='boss'?Math.round(ISAGI.maxHp*.25):20);sfxBite();}}
+    else{z.x-=z.sp*(z.slow>0?.5:1);z.bite=0;z.eat=false;}
+    if(z.hp<=0){burst(z.x,TOP+z.row*CELL+50,'#7cba5a',12);killed++;zs.splice(i,1);sfxZDie(z.type==='boss');continue;}
+    if(z.x<40){const m=mowers.find(m=>m.row===z.row);
+      if(m&&!m.run){m.run=true;m.t=0;whistle();sfxRun();say('Hộ vệ lao ra!');}
+      else if(!m&&z.x<-10)lose();}}
+  for(let i=mowers.length-1;i>=0;i--){const m=mowers[i];m.t++;if(!m.run)continue;m.x+=9;
+    for(const z of zs)if(z.row===m.row&&z.hp>0&&Math.abs(z.x-m.x)<55){if(z.type==='boss'){m.hit=m.hit||new Set();if(!m.hit.has(z)){m.hit.add(z);z.hp-=150;z.hit=6;}}else z.hp=0;burst(z.x,TOP+z.row*CELL+50,'#fff',10);sfxVut();}
+    if(m.x>W+80)mowers.splice(i,1);}
+  const L=curL();
+  if(spawned<L.n){if(--spawnT<=0){let cnt=1;
+      if(!bigDone&&spawned>=Math.floor(L.n*.7)){bigDone=true;cnt=3;say('Đợt zombie lớn!');sfxBigWave();}
+      for(let j=0;j<cnt&&spawned<L.n;j++)spawnZ(L);spawnT=L.gap*(.8+rnd()*.4);}}
+  else if(zs.length===0&&scene==='play'){if(endless)nextWave();else win();}
+  for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.x+=q.vx;q.y+=q.vy;q.vy+=.2;if(--q.l<=0)parts.splice(i,1);}
+  for(let i=txts.length-1;i>=0;i--){const q=txts[i];q.y-=.8;if(--q.l<=0)txts.splice(i,1);}
+  for(let i=rings.length-1;i>=0;i--){const q=rings[i];q.r+=7;if(--q.l<=0)rings.splice(i,1);}
+}
+
