@@ -5,12 +5,3 @@ body{display:flex;align-items:center;justify-content:center}
 canvas{display:block;width:100%;height:100%;background:#2d5a27;touch-action:none}
 
 canvas{user-select:none;-webkit-user-select:none}
-/* Nhắc xoay ngang: khi màn hình dọc thì che game và chỉ hiện thông báo */
-#rotate{display:none}
-@media (orientation: portrait){
-  #rotate{display:flex;position:fixed;inset:0;z-index:9999;background:#17251a;color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:20px;touch-action:none}
-  #rotate .rot-icon{font-size:72px;animation:rot 2s ease-in-out infinite;margin-bottom:16px}
-  #wrap{visibility:hidden}
-}
-@keyframes rot{0%{transform:rotate(0)}50%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
- 
