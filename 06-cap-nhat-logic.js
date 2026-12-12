@@ -18,7 +18,7 @@ function update(){
     if(b.fall){b.y+=1.4;if(b.y>=b.ty){b.y=b.ty;b.fall=false;}}else if(--b.life<=0)balls.splice(i,1);}
   for(const p of pl){p.t++;if(p.anim>0)p.anim--;if(p.hit>0)p.hit--;p.pop+=(1-p.pop)*.25;
     const r=PL[p.k].role;
-    if(r==='make'&&p.t%420===0){mkBall(p.col*CELL+50,TOP+p.row*CELL+30,TOP+p.row*CELL+75);p.anim=14;}
+    if(r==='make'&&p.t%420===0){mkBall(p.col*CELL+50,TOP+p.row*CELL+30,TOP+p.row*CELL+75);p.anim=MAKE_ANIM;}
     if((r==='shoot'||r==='ice')&&p.t>=(capNear(p)?58:72)&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){
       p.t=0;p.anim=14;shots.push({row:p.row,x:p.col*CELL+80,ice:r==='ice',a:0,v:Math.floor(rnd()*2)});sfxKick(r==='ice');}
     if(r==='cap'&&p.t>=360&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){p.t=0;p.anim=14;shots.push({row:p.row,x:p.col*CELL+80,pierce:true,hit:new Set(),a:0});sfxPierce();}

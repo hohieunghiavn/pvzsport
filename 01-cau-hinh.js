@@ -26,6 +26,7 @@ const PL={
   isa:{n:'Isagi',num:11,cost:250,cd:7200,hp:650,kit:'#1f4fd8',role:'isagi',unlock:4}   // Isagi: không nằm trong mảng pl (di chuyển tự do), xem khối ISAGI bên dưới
 };
 const ORDER=['mid','str','gk','def','bomb','cap','isa'];
+const MAKE_ANIM=48;   // thời gian hoạt ảnh tạo bóng vàng của Tiền vệ (frame): càng lớn càng chậm
 // Tên vòng đấu (đầy đủ và viết tắt trên thanh trên)
 const LN=['Vòng bảng','Vòng 1/16','Vòng 1/8','Tứ kết','Bán kết','Chung kết'], LS=['VB','1/16','1/8','TK','BK','CK'];
 const ZT={n:{hp:13,sp:.34},cone:{hp:28,sp:.34},bucket:{hp:56,sp:.306},boss:{hp:165,sp:.2}};   // boss = cầu thủ đen khổng lồ (màn 6)

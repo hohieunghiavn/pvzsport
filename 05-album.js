@@ -17,7 +17,7 @@ let ALBC=null;function albData(){return ALBC||(ALBC=albBuild())}   // dựng khi
 function albBuild(){return [
   [{name:'Hộ vệ (Tsubasa)',anims:[pa('Đứng canh','mw',0,0,4,12),pa('Lao ra dọc hàng','mw',0,4,4,5)],
     stats:['Mỗi hàng 1 hộ vệ, đứng ở vạch trắng bên trái','Kích hoạt khi zombie chạm mép trái hàng đó','Lao dọc hàng 9 px/frame rồi biến mất','Zombie thường, nón, xô chạm vào: hạ ngay','Boss: chỉ bị trừ 150 máu (mỗi boss 1 lần)','Mất hộ vệ mà zombie vào mép trái = thua','Không đặt được cầu thủ vào ô có hộ vệ']}],
-  [plE('mid',[pa('Tạo bóng vàng','pl',0,4,4,3.5)],['Cứ 7 giây tạo 1 bóng vàng (+25)','Bóng rơi từ trên xuống, chạm để nhặt','Không tấn công'],{fx:[{n:'Bóng vàng',k:'gold'}]}),
+  [plE('mid',[pa('Tạo bóng vàng','pl',0,4,4,12)],['Cứ 7 giây tạo 1 bóng vàng (+25)','Bóng rơi từ trên xuống, chạm để nhặt','Không tấn công'],{fx:[{n:'Bóng vàng',k:'gold'}]}),
    plE('str',[pa('Sút bóng','pl',1,4,4,3.5)],['Bắn bóng 2 sát thương mỗi 1,2 giây','Chỉ bắn khi hàng có zombie phía trước','Bóng bay 6 px/frame'],{fx:[{n:'Bóng sút',k:'ball'}]}),
    plE('gk',[],['Tường chắn, không tấn công','Máu gấp hơn 5 lần cầu thủ thường']),
    plE('def',[pa('Sút bóng băng','pl',3,4,4,3.5)],['Bắn bóng băng 2 sát thương','Zombie trúng bị chậm 50% trong 4 giây','Nhịp bắn 1,2 giây'],{fx:[{n:'Bóng băng',k:'ice'}]}),

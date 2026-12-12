@@ -127,7 +127,7 @@ function goldBall(x,y,r,a){if(!ok(SP.it))return goldBallV(x,y,r,a);const z=r*2.3
 function drawPlayer(k,x,y,s,p){if(!ok(SP.pl))return drawPlayerV(k,x,y,s,p);
   // spritesheet cầu thủ: mỗi khung 128x128, cột 0-3 đứng yên, cột 4-7 hành động
   const row=ORDER.indexOf(k),t=p?p.t:0,sz=135*s;let f=Math.floor(t/12)%4;
-  if(p&&p.anim>0)f=4+Math.min(3,Math.floor((14-p.anim)/3.5));
+  if(p&&p.anim>0){const L=k==='mid'?MAKE_ANIM:14;f=4+Math.min(3,Math.floor((L-p.anim)/(L/4)));}
   if(p&&k==='bomb')f=t<BOMB_IDLE?Math.floor(t/10)%4:4+Math.min(3,Math.floor((t-BOMB_IDLE)/(BOMB_ACT/4)));
   g.save();g.translate(x,y+40*s);if(p)g.scale(p.pop,p.pop);
   g.drawImage(SP.pl,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);
