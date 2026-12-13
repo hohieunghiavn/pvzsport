@@ -17,12 +17,12 @@ function ok(i){return i.complete&&i.naturalWidth>0}
 
 // Cầu thủ (cây): cost = giá bóng vàng, cd = hồi chiêu (60 frame = 1 giây)
 const PL={
-  mid:{n:'Tiền vệ',num:10,cost:50,cd:450,hp:333,kit:'#f2c230',role:'make',unlock:0},
-  str:{n:'Tiền đạo',num:7,cost:100,cd:450,hp:333,kit:'#3bb54a',role:'shoot',unlock:0},
-  gk:{n:'Hậu vệ',num:3,cost:75,cd:900,hp:1710,kit:'#8a5a2b',role:'wall',unlock:0},
-  def:{n:'Cầu thủ cánh',num:11,cost:150,cd:450,hp:333,kit:'#58b8f0',role:'ice',unlock:1},
-  bomb:{n:'Sút xa',num:9,cost:150,cd:1500,hp:333,kit:'#e04a3a',role:'bomb',unlock:2},
-  cap:{n:'Đội trưởng',num:11,cost:175,cd:900,hp:333,kit:'#c0392b',role:'cap',unlock:3},
+  mid:{n:'Messi',num:10,cost:50,cd:450,hp:333,kit:'#f2c230',role:'make',unlock:0},
+  str:{n:'Cristiano Ronaldo',num:7,cost:100,cd:450,hp:333,kit:'#3bb54a',role:'shoot',unlock:0},
+  gk:{n:'Maldini',num:3,cost:75,cd:900,hp:1710,kit:'#8a5a2b',role:'wall',unlock:0},
+  def:{n:'Neymar',num:11,cost:150,cd:450,hp:333,kit:'#58b8f0',role:'ice',unlock:1},
+  bomb:{n:'Pelé',num:9,cost:150,cd:1500,hp:333,kit:'#e04a3a',role:'bomb',unlock:2},
+  cap:{n:'Myth',num:11,cost:175,cd:900,hp:333,kit:'#c0392b',role:'cap',unlock:3},
   isa:{n:'Isagi',num:11,cost:250,cd:7200,hp:650,kit:'#1f4fd8',role:'isagi',unlock:4}   // Isagi: không nằm trong mảng pl (di chuyển tự do), xem khối ISAGI bên dưới
 };
 const ORDER=['mid','str','gk','def','bomb','cap','isa'];
