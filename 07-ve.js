@@ -127,7 +127,7 @@ function goldBall(x,y,r,a){if(!ok(SP.it))return goldBallV(x,y,r,a);const z=r*2.3
 function drawEndou(x,y,s,p){if(!ok(SP.en))return drawPlayerV('end',x,y,s,p);
   const gh=p&&p.gh>0,row=gh?1:0;let f;
   if(gh)f=Math.min(7,Math.floor((30-p.gh)/(30/8)));else f=Math.floor((p?p.t:0)/12)%4;
-  const sz=135*s;g.save();g.translate(x,y+40*s);if(p)g.scale(p.pop,p.pop);
+  const sz=135*s*.74;g.save();g.translate(x,y+40*s);if(p)g.scale(p.pop,p.pop);   // .74: sprite Endou cao hơn cầu thủ khác nên thu về cùng cỡ
   g.drawImage(SP.en,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);
   if(p&&p.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.en,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);}
   g.restore();}
@@ -170,13 +170,14 @@ function drawMower(m){const fy=TOP+m.row*CELL+92;
   if(!ok(SP.mw)){g.fillStyle='#fff';g.beginPath();g.arc(m.x,fy-30,18,0,7);g.fill();return;}
   const f=m.run?4+Math.floor(m.t/5)%4:Math.floor(m.t/12)%4,sz=118;
   g.drawImage(SP.mw,f*128,0,128,128,m.x-sz/2,fy-sz*.95,sz,sz);}
+const FIELD_S=.7;   // cỡ cầu thủ trên sân (đơn vị: tỉ lệ so với ô 135px)
 function drawWorld(){
   g.save();if(shake>0)g.translate((rnd()-.5)*shake*.6,(rnd()-.5)*shake*.6);
   drawBoard();drawDefLine();
   for(let r=0;r<ROWS;r++){
     for(const m of mowers)if(m.row===r&&!m.run)drawMower(m);
     for(const p of pl)if(p.row===r&&p.k==='cap')drawAura(p);
-    for(const p of pl)if(p.row===r){drawPlayer(p.k,p.col*CELL+50,TOP+r*CELL+55,.95,p);
+    for(const p of pl)if(p.row===r){drawPlayer(p.k,p.col*CELL+50,TOP+r*CELL+55,FIELD_S,p);
       g.fillStyle='#333';g.fillRect(p.col*CELL+25,TOP+r*CELL+92,50,5);g.fillStyle='#48d348';g.fillRect(p.col*CELL+25,TOP+r*CELL+92,50*Math.max(0,p.hp/PL[p.k].hp),5);}
     for(const z of zs)if(z.row===r)drawZ(z);for(const m of mowers)if(m.row===r&&m.run)drawMower(m);
     if(isagi&&isaRow()===r)drawIsagi();}
@@ -205,7 +206,7 @@ function drawBar(){
     if(k==='isa')drawIsagi({x:x+mx,y:42,s:ic,icon:true});else drawPlayer(k,x+mx,42,ic,null);
     goldBall(x+mx-19,82,7);text(d.cost,x+mx-6,82,15,'#222','left');
     if(gold<d.cost){g.fillStyle='rgba(0,0,0,.3)';rr(x,6,bw,88,8);g.fill();}
-    if(cds[k]>0){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+2,8,bw-4,84*cds[k]/d.cd);text(Math.ceil(cds[k]/60)+'s',x+mx,50,cds[k]>=3600?20:22);}});
+    if(cds[k]>0){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+2,8,bw-4,84*cds[k]/d.cd);text(Math.ceil(cds[k]/60)+'s',x+mx,50,sw<70?15:18);}});
   goldBall(542,26,13);text(gold,560,26,22,'#fff','left');
   text(endless?'Đ'+wave:LS[lv],532,62,15,'#fff','left');
   g.fillStyle='#222';g.fillRect(566,56,86,12);g.fillStyle='#e74747';g.fillRect(566,56,86*Math.min(1,killed/curL().n),12);
