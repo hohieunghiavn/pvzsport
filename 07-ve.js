@@ -126,7 +126,7 @@ function goldBall(x,y,r,a){if(!ok(SP.it))return goldBallV(x,y,r,a);const z=r*2.3
   g.save();g.translate(x,y);g.rotate(a||0);g.drawImage(SP.it,0,0,64,64,-z/2,-z/2,z,z);g.restore();}
 function drawEndou(x,y,s,p){if(!ok(SP.en))return drawPlayerV('end',x,y,s,p);
   const gh=p&&p.gh>0,row=gh?1:0;let f;
-  if(gh)f=Math.min(7,Math.floor((30-p.gh)/(30/8)));else f=Math.floor((p?p.t:0)/12)%4;
+  if(gh)f=Math.min(7,Math.floor((END.gh-p.gh)/(END.gh/8)));else f=Math.floor((p?p.t:0)/12)%4;
   const sz=135*s*.74;g.save();g.translate(x,y+40*s);if(p)g.scale(p.pop,p.pop);   // .74: sprite Endou cao hơn cầu thủ khác nên thu về cùng cỡ
   g.drawImage(SP.en,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);
   if(p&&p.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.en,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);}
@@ -161,6 +161,10 @@ function drawBoard(){
 const RB_S=.7;
 function drawRonBall(s){const cy=TOP+s.row*CELL+50,f=Math.floor(s.a/.9)%4,z=128*RB_S;g.drawImage(SP.rb,f*128,(s.v||0)*128,128,128,s.x-92*RB_S,cy-64*RB_S,z,z);}
 function drawRonFx(){if(!ok(SP.rb))return;for(const q of rbFx){g.drawImage(SP.rb,(4+Math.min(3,q.t>>2))*128,q.v*128,128,128,q.x-27,q.y-27,55,55);}}
+// Bóng bật ngược của Endou sau Thần Tay: dùng hiệu ứng bóng xuyên hàng của Myth (hieu-ung.png), bật ra xa Endou rồi dừng dần
+function drawEndBall(b){const f=Math.floor(b.t/3)%4,sz=90,cy=TOP+b.row*CELL+50;
+  if(ok(SP.ef))g.drawImage(SP.ef,f*128,0,128,128,b.x-sz/2,cy-sz/2,sz,sz);
+  else{g.fillStyle='#ff9d2e';g.beginPath();g.arc(b.x,cy,12,0,7);g.fill();}}
 function drawPierce(s){const cy=TOP+s.row*CELL+50,f=Math.floor(s.a/3)%4;
   if(ok(SP.ef))g.drawImage(SP.ef,f*128,0,128,128,s.x-100,cy-64,128,128);
   else{g.fillStyle='#ff9d2e';g.beginPath();g.arc(s.x,cy,16,0,7);g.fill();}}
@@ -168,9 +172,10 @@ function drawAura(p){if(!ok(SP.ef))return;const f=4+Math.floor(frame/10)%4;
   g.globalAlpha=.55;g.drawImage(SP.ef,f*128,0,128,128,p.col*CELL+50-80,TOP+p.row*CELL+55-80,160,160);g.globalAlpha=1;}
 function drawMower(m){const fy=TOP+m.row*CELL+92;
   if(!ok(SP.mw)){g.fillStyle='#fff';g.beginPath();g.arc(m.x,fy-30,18,0,7);g.fill();return;}
-  const f=m.run?4+Math.floor(m.t/5)%4:Math.floor(m.t/12)%4,sz=118;
+  const f=m.run?4+Math.floor(m.t/5)%4:Math.floor(m.t/12)%4,sz=MW_SZ;
   g.drawImage(SP.mw,f*128,0,128,128,m.x-sz/2,fy-sz*.95,sz,sz);}
-const FIELD_S=.95;   // cỡ cầu thủ trên sân (đơn vị: tỉ lệ so với ô 135px)
+const MW_SZ=122;     // cỡ CHUẨN trên sân (khung hộ vệ Captain Tsubasa). Mọi cầu thủ và Isagi đều vẽ bằng đúng cỡ này.
+const FIELD_S=MW_SZ/135;   // cầu thủ thường: sz = 135*FIELD_S = MW_SZ   // cỡ cầu thủ trên sân (đơn vị: tỉ lệ so với ô 135px)
 function drawWorld(){
   g.save();if(shake>0)g.translate((rnd()-.5)*shake*.6,(rnd()-.5)*shake*.6);
   drawBoard();drawDefLine();
@@ -186,6 +191,7 @@ function drawWorld(){
     g.strokeStyle='rgba(229,37,33,0.9)';g.lineWidth=3;
     for(const p of pl){rr(p.col*CELL+8,TOP+p.row*CELL+8,CELL-16,CELL-16,10);g.stroke();}
   }
+  for(const b of endBalls)drawEndBall(b);
   for(const s of shots){if(s.pierce){drawPierce(s);continue;}if(!s.ice&&ok(SP.rb)){drawRonBall(s);continue;}const y=TOP+s.row*CELL+50;g.save();g.translate(s.x,y);if(s.ice||!ok(SP.it))g.rotate(s.a);
     if(ok(SP.it)){if(s.ice)g.drawImage(SP.it,128,0,64,64,-22,-22,44,44);else g.drawImage(SP.it,64,0,64,64,-47,-27,64,64);}else{g.fillStyle=s.ice?'#9fdcff':'#fff';g.strokeStyle='#222';g.lineWidth=2;g.beginPath();g.arc(0,0,9,0,7);g.fill();g.stroke();}
     if(!ok(SP.it)){g.fillStyle='#222';g.beginPath();g.arc(3,2,3,0,7);g.fill();}g.restore();}

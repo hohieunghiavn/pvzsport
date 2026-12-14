@@ -130,7 +130,7 @@ function updateIsagi(){
   if(z&&z.hp>0&&z.x<W&&Math.hypot(z.x-a.x,zy(z)-a.y)<=ISAGI.hitRange)t=z;
   else for(const q of zs){const d=Math.hypot(q.x-a.x,zy(q)-a.y);if(q.hp>0&&q.x<W&&d<=bd){bd=d;t=q;}}
   if(t)isagiNormalAttack(t);}
-const ISA_SZ=112;   // kích thước Isagi trên sân (px)
+const ISA_SZ=122;   // = MW_SZ (cỡ chuẩn theo hộ vệ)
 function drawIsagi(o){const a=isagi,ic=o&&o.icon,x=ic?o.x:a.x,y=ic?o.y:a.y,sz=ic?128*(o.s||.42):ISA_SZ,feet=y+(ic?26*(o.s||.42)/.42:44);
   let f=0;
   if(!ic){

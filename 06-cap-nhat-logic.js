@@ -1,18 +1,24 @@
 // ===== ENDOU MAMORU =====
 // Thần Tay: bắt zombie đứng trong 2 ô phía trước Endou (cùng hàng). Đẩy lùi 2 ô, choáng 3 giây. Boss chỉ đẩy lùi 1 ô, không choáng.
 // Hồi máu thụ động: mỗi 5 giây hồi 5% máu tối đa cho cầu thủ (và Isagi) trong vùng 2 ô phía trước, 3 hàng (hàng của Endou và hai hàng kề).
-const END={reach:2,push:2,stun:180,cd:720,gh:30,healT:300,heal:.05};
+const END={reach:2,push:2,stun:180,cd:720,gh:72,healT:300,heal:.05,ballL:60};   // gh: thời gian Thần Tay (frame), 72 = mỗi khung ~0,15 giây cho dễ nhìn
+let endBalls=[];   // bóng bật ngược sau Thần Tay (chỉ hiệu ứng, không gây sát thương)
 function updateEndou(){
+  for(let i=endBalls.length-1;i>=0;i--){const b=endBalls[i],z=b.z;b.t++;const k=Math.min(1,b.t/b.l),tx=z.hp>0?z.x:b.x;b.x=b.x0+(tx-b.x0)*(1-(1-k)*(1-k));
+    if(b.t>=b.l){endBalls.splice(i,1);
+      if(z.hp>0){const boss=z.type==='boss';z.x+=(boss?1:END.push)*CELL;if(!boss)z.stun=END.stun;z.hit=6;burst(z.x,TOP+b.row*CELL+50,'#ffd23d',14);sfxHit(false);}}}
   for(const p of pl){if(p.k!=='end'||p.hp<=0)continue;
     if(p.gcd===undefined)p.gcd=0;   // hồi chiêu Thần Tay (frame)
     if(p.gh>0)p.gh--;
+    // bóng xuất hiện khi động tác tới khung thứ 5 của hàng 2 (chỉ số 4: tay đưa về phía trước)
+    if(p.pendZ&&p.gh>0&&Math.floor((END.gh-p.gh)/(END.gh/8))>=4){const z=p.pendZ;p.pendZ=null;if(z.hp>0)endBalls.push({x0:p.col*CELL+70,z:z,row:p.row,t:0,l:END.ballL,x:p.col*CELL+70});}
     if(p.gcd>0)p.gcd--;
     if(p.gcd===0){
       let best=null;
       for(const z of zs){if(z.hp<=0||z.row!==p.row||z.stun>0)continue;
         const c=Math.floor((z.x-20)/CELL);if(c>=p.col+1&&c<=p.col+END.reach&&(!best||z.x<best.x))best=z;}
-      if(best){const boss=best.type==='boss';best.x+=(boss?1:END.push)*CELL;if(!boss)best.stun=END.stun;
-        best.hit=6;p.gcd=END.cd;p.gh=END.gh;burst(best.x,TOP+p.row*CELL+50,'#ffd23d',14);sfxHit(false);}
+      // động tác chạy trước; hết động tác mới bắn bóng, bóng chạm mới đẩy/choáng
+      if(best){p.pendZ=best;p.gcd=END.cd;p.gh=END.gh;}
     }
     if(p.t%END.healT===0){
       const inArea=(r,c)=>r>=p.row-1&&r<=p.row+1&&c>=p.col+1&&c<=p.col+END.reach;
