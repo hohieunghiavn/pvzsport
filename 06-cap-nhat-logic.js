@@ -1,3 +1,27 @@
+// ===== ENDOU MAMORU =====
+// Thần Tay: bắt zombie đứng trong 2 ô phía trước Endou (cùng hàng). Đẩy lùi 2 ô, choáng 3 giây. Boss chỉ đẩy lùi 1 ô, không choáng.
+// Hồi máu thụ động: mỗi 5 giây hồi 5% máu tối đa cho cầu thủ (và Isagi) trong vùng 2 ô phía trước, 3 hàng (hàng của Endou và hai hàng kề).
+const END={reach:2,push:2,stun:180,cd:720,gh:30,healT:300,heal:.05};
+function updateEndou(){
+  for(const p of pl){if(p.k!=='end'||p.hp<=0)continue;
+    if(p.gcd===undefined)p.gcd=0;   // hồi chiêu Thần Tay (frame)
+    if(p.gh>0)p.gh--;
+    if(p.gcd>0)p.gcd--;
+    if(p.gcd===0){
+      let best=null;
+      for(const z of zs){if(z.hp<=0||z.row!==p.row||z.stun>0)continue;
+        const c=Math.floor((z.x-20)/CELL);if(c>=p.col+1&&c<=p.col+END.reach&&(!best||z.x<best.x))best=z;}
+      if(best){const boss=best.type==='boss';best.x+=(boss?1:END.push)*CELL;if(!boss)best.stun=END.stun;
+        best.hit=6;p.gcd=END.cd;p.gh=END.gh;burst(best.x,TOP+p.row*CELL+50,'#ffd23d',14);sfxHit(false);}
+    }
+    if(p.t%END.healT===0){
+      const inArea=(r,c)=>r>=p.row-1&&r<=p.row+1&&c>=p.col+1&&c<=p.col+END.reach;
+      for(const q of pl){if(q.k==='end'||q.hp<=0)continue;
+        if(inArea(q.row,q.col)){const m=PL[q.k].hp;q.hp=Math.min(m,q.hp+m*END.heal);}}
+      if(isagi&&!isagi.dying&&inArea(isaRow(),isaCol())){isagi.hp=Math.min(ISAGI.maxHp,isagi.hp+ISAGI.maxHp*END.heal);}
+    }
+  }
+}
 // Vòng cập nhật logic: sinh zombie, va chạm, thắng/thua
 // ===== CẬP NHẬT LOGIC =====
 function updateIntro(){
@@ -33,9 +57,11 @@ function update(){
     else if(s.x>W)shots.splice(i,1);}
   for(let i=rbFx.length-1;i>=0;i--)if(++rbFx[i].t>=16)rbFx.splice(i,1);
   updateIsagi();
+  updateEndou();
   for(let i=zs.length-1;i>=0;i--){const z=zs[i];if(z.hit>0)z.hit--;if(z.slow>0)z.slow--;
     const col=Math.floor((z.x-20)/CELL),p=getPl(z.row,col);
-    if(p&&z.x<=col*CELL+CELL-15){z.eat=true;if(++z.bite>=48){z.bite=0;p.hp-=(z.type==='boss'?Math.round(PL[p.k].hp*.25):20);p.hit=8;sfxBite();}}
+    if(z.stun>0){z.stun--;z.eat=false;z.bite=0;}   // zombie đang choáng: không đi, không cắn
+    else if(p&&z.x<=col*CELL+CELL-15){z.eat=true;if(++z.bite>=48){z.bite=0;p.hp-=(z.type==='boss'?Math.round(PL[p.k].hp*.25):20);p.hit=8;sfxBite();}}
     else if(isaTouch(z)){z.eat=true;if(++z.bite>=48){z.bite=0;damageIsagi(z.type==='boss'?Math.round(ISAGI.maxHp*.25):20);sfxBite();}}
     else{z.x-=z.sp*(z.slow>0?.5:1);z.bite=0;z.eat=false;}
     if(z.hp<=0){burst(z.x,TOP+z.row*CELL+50,'#7cba5a',12);killed++;zs.splice(i,1);sfxZDie(z.type==='boss');continue;}

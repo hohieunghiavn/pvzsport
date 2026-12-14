@@ -124,7 +124,14 @@ function drawZV(z){const x=z.x,y=TOP+z.row*CELL+50,w=Math.sin(z.ph+frame*.12);
 // ===== VẼ MÀN CHƠI =====
 function goldBall(x,y,r,a){if(!ok(SP.it))return goldBallV(x,y,r,a);const z=r*2.3;
   g.save();g.translate(x,y);g.rotate(a||0);g.drawImage(SP.it,0,0,64,64,-z/2,-z/2,z,z);g.restore();}
-function drawPlayer(k,x,y,s,p){if(!ok(SP.pl))return drawPlayerV(k,x,y,s,p);
+function drawEndou(x,y,s,p){if(!ok(SP.en))return drawPlayerV('end',x,y,s,p);
+  const gh=p&&p.gh>0,row=gh?1:0;let f;
+  if(gh)f=Math.min(7,Math.floor((30-p.gh)/(30/8)));else f=Math.floor((p?p.t:0)/12)%4;
+  const sz=135*s;g.save();g.translate(x,y+40*s);if(p)g.scale(p.pop,p.pop);
+  g.drawImage(SP.en,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);
+  if(p&&p.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.en,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);}
+  g.restore();}
+function drawPlayer(k,x,y,s,p){if(k==='end')return drawEndou(x,y,s,p);if(!ok(SP.pl))return drawPlayerV(k,x,y,s,p);
   // spritesheet cầu thủ: mỗi khung 128x128, cột 0-3 đứng yên, cột 4-7 hành động
   const row=ORDER.indexOf(k),t=p?p.t:0,sz=135*s;let f=Math.floor(t/12)%4;
   if(p&&p.anim>0){const L=k==='mid'?MAKE_ANIM:14;f=4+Math.min(3,Math.floor((L-p.anim)/(L/4)));}

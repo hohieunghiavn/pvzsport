@@ -12,7 +12,8 @@ boardImg.onload=()=>{boardReady=true};boardImg.src='san-bong.jpg';
 function ld(s){const i=new Image();i.src=s;return i}
 const SP={pl:ld('cau-thu.png'),zb:ld('zombie.png'),it:ld('vat-pham.png'),bn:ld('bang-ghe.jpg'),mw:ld('ho-ve.png'),ef:ld('hieu-ung.png'),rb:ld('ronaldo-bong.png')};   // rb: bóng lửa xanh của Tiền đạo (Ronaldo): 1024x256, ô 128x128, 2 biến thể (hàng); cột 0-3 bay, cột 4-7 nổ khi trúng
 SP.ib=ld('isagi-bong.png');   // bóng sút của Isagi: 1024x512, ô 128x128; hàng 0 sút thường, 1 Direct Shot, 2 sút thường Flow, 3 Direct Shot Flow; cột 0-3 bóng bay (đuôi bên trái), cột 4-7 nổ khi trúng
-SP.is=ld('isagi.png');   // isagi.png: 800x800, ô 100x100, 60 khung (xem bảng frame trong khối ISAGI)
+SP.is=ld('isagi.png');
+SP.en=ld('endou-thantay.png');   // Endou: 1024x256, ô 128x128, 8 cột x 2 hàng; hàng 0 đứng chờ/bắt bóng, hàng 1 Thần Tay (cột 0-7)   // isagi.png: 800x800, ô 100x100, 60 khung (xem bảng frame trong khối ISAGI)
 function ok(i){return i.complete&&i.naturalWidth>0}
 
 // Cầu thủ (cây): cost = giá bóng vàng, cd = hồi chiêu (60 frame = 1 giây)
@@ -23,9 +24,10 @@ const PL={
   def:{n:'Neymar',num:11,cost:150,cd:450,hp:333,kit:'#58b8f0',role:'ice',unlock:1},
   bomb:{n:'Pelé',num:9,cost:150,cd:1500,hp:333,kit:'#e04a3a',role:'bomb',unlock:2},
   cap:{n:'Myth',num:11,cost:175,cd:900,hp:333,kit:'#c0392b',role:'cap',unlock:3},
+  end:{n:'Endou Mamoru',num:1,cost:80,cd:900,hp:333,kit:'#e8762c',role:'god',unlock:3},   // Thần Tay + hồi máu thụ động: xem khối ENDOU trong 06
   isa:{n:'Isagi',num:11,cost:250,cd:7200,hp:650,kit:'#1f4fd8',role:'isagi',unlock:4}   // Isagi: không nằm trong mảng pl (di chuyển tự do), xem khối ISAGI bên dưới
 };
-const ORDER=['mid','str','gk','def','bomb','cap','isa'];
+const ORDER=['mid','str','gk','def','bomb','cap','isa','end'];
 const MAKE_ANIM=48;   // thời gian hoạt ảnh tạo bóng vàng của Tiền vệ (frame): càng lớn càng chậm
 // Tên vòng đấu (đầy đủ và viết tắt trên thanh trên)
 const LN=['Vòng bảng','Vòng 1/16','Vòng 1/8','Tứ kết','Bán kết','Chung kết'], LS=['VB','1/16','1/8','TK','BK','CK'];

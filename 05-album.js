@@ -29,7 +29,11 @@ function albBuild(){return [
     stats:['Giá '+PL.isa.cost+' bóng vàng · hồi chiêu '+vn(PL.isa.cd/60)+' giây','Máu '+ISAGI.maxHp+' · tốc độ '+vn(ISAGI.speed)+' px/frame · mở khóa: '+LN[PL.isa.unlock],
       'Tự chạy, chọn mục tiêu, không lùi về sau','Không vào ô cầu thủ; hết zombie về ô gốc','Tầm nhìn ±'+ISAGI.detectC+' ô ngang, ±'+ISAGI.detectR+' ô dọc',
       'Đòn thường '+ISAGI.dmg+' ST/'+vn(ISAGI.gap/60)+'s · Direct Shot '+ISAGI.dsDmg+' ST xuyên','Hồi Direct Shot '+vn(ISAGI.dsCd/60)+'s · tầm '+ISAGI.dsRange+' px',
-      'Năng lượng +5/+15/+10/+25 (đòn/DS/hạ/boss)','Flow '+(ISAGI.flowT/60)+'s: chạy '+vn(ISAGI.flowSpeed)+' · ST '+ISAGI.flowDmg+'/'+ISAGI.flowDsDmg+' · nhìn toàn sân']}],
+      'Năng lượng +5/+15/+10/+25 (đòn/DS/hạ/boss)','Flow '+(ISAGI.flowT/60)+'s: chạy '+vn(ISAGI.flowSpeed)+' · ST '+ISAGI.flowDmg+'/'+ISAGI.flowDsDmg+' · nhìn toàn sân']},
+   {name:'Endou Mamoru (áo số 1)',anims:[pa('Đứng chờ','en',0,0,4,12),pa('Bắt bóng','en',0,4,4,12),pa('Thần Tay','en',1,0,8,6)],
+    stats:['Giá '+PL.end.cost+' bóng vàng · đặt lại sau '+vn(PL.end.cd/60)+' giây · máu '+PL.end.hp+' · mở khóa: '+LN[PL.end.unlock],
+      'Thần Tay: bắt zombie trong 2 ô phía trước, đẩy lùi 2 ô','Zombie bị choáng 3 giây (boss chỉ đẩy lùi 1 ô)','Thần Tay hồi '+vn(END.cd/60)+' giây, bắt 1 zombie mỗi lần',
+      'Hồi 5% máu mỗi 5 giây cho cầu thủ và Isagi đứng trong 2 ô phía trước, 3 hàng']}],
   [zE('n','Zombie thường',0,ZF.n,['Hộ vệ chạm vào: bị hạ ngay'],1.35),zE('cone','Zombie đội nón',1,ZF.cone,['Hộ vệ chạm vào: bị hạ ngay'],1.35),
    zE('bucket','Zombie đội xô',2,ZF.bucket,['Hộ vệ chạm vào: bị hạ ngay'],1.35),zE('boss','Boss: cầu thủ đen khổng lồ',2,ZF.boss,['Vẽ to gấp 1,8 lần','Hộ vệ chỉ trừ 150 máu mỗi boss'],.85*1.8)]];}
 function fitText(s,x,y,size,maxW,col,al){g.font='bold '+size+'px Arial';while(size>10&&g.measureText(s).width>maxW){size--;g.font='bold '+size+'px Arial';}text(s,x,y,size,col,al);}
@@ -39,6 +43,7 @@ function drawAlbSprite(a,cx,feet,zsc,narrow){const i=a.c0+Math.floor(albT/a.st)%
   if(a.im==='pl'&&ok(SP.pl)){const sz=narrow?150:170;g.drawImage(SP.pl,i*128,a.row*128,128,128,cx-sz/2,feet-sz*.95,sz,sz);return;}
   if(a.im==='mw'&&ok(SP.mw)){const sz=160;g.drawImage(SP.mw,i*128,0,128,128,cx-sz/2,feet-sz*.95,sz,sz);return;}
   if(a.im==='zb'&&ok(SP.zb)){const zw=SP.zb.naturalWidth/8,zh=SP.zb.naturalHeight/6,sz=118*(zsc||1.35);g.drawImage(SP.zb,i*zw,a.row*zh,zw,zh,cx-sz/2,feet-sz*110/118,sz,sz);return;}
+  if(a.im==='en'&&ok(SP.en)){const sz=narrow?150:170;g.drawImage(SP.en,i*128,a.row*128,128,128,cx-sz/2,feet-sz*.95,sz,sz);return;}
   if(a.im==='is'&&ok(SP.is)){const sz=narrow?165:190;g.drawImage(SP.is,(i%8)*100,(i>>3)*100,100,100,cx-sz/2,feet-sz*.98,sz,sz);return;}
   text('Chưa tải ảnh',cx,feet-90,16,'#aaa');}
 // Hào quang của Đội trưởng (giống trong game: vòng sáng nhấp nháy phía sau cầu thủ)

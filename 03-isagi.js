@@ -5,7 +5,7 @@
 const ISAGI={maxHp:650,speed:1.5,flowSpeed:2.4,dmg:3,flowDmg:4,gap:108,flowGap:72,dsDmg:12,flowDsDmg:18,dsCd:360,dsRange:350,dsSpeed:12,
   hitRange:220,detectC:4,detectR:4,scan:15,maxEn:100,flowT:720};
 const IH={x:610,y:540,w:280,h:52};   // bảng năng lượng + nút Absolute Adaptation (góc dưới phải sân)
-function slotW(){return vis().length>6?72:86}   // 7 ô cầu thủ trên thanh trên thì co hẹp lại cho vừa
+function slotW(){const n=vis().length;return n>7?62:n>6?72:86}   // 7 ô cầu thủ trên thanh trên thì co hẹp lại cho vừa
 function zy(z){return TOP+z.row*CELL+50}
 function isaRow(){return Math.max(0,Math.min(ROWS-1,Math.floor((isagi.y-TOP)/CELL)))}
 const ISA_M=18;   // lề an toàn (px) giữa Isagi và ô có cầu thủ
