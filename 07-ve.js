@@ -201,7 +201,8 @@ function drawBar(){
   const sw=slotW(),bw=sw-4,mx=bw/2;
   vis().forEach((k,i)=>{const x=10+i*sw,d=PL[k],on=!removeMode&&sel===k;
     g.fillStyle=on?'#ffe27a':'#d9cfa8';rr(x,6,bw,88,8);g.fill();g.strokeStyle=on?'#fff':'#7a6a3a';g.lineWidth=3;g.stroke();
-    if(k==='isa')drawIsagi({x:x+mx,y:42,s:.5,icon:true});else drawPlayer(k,x+mx,42,.5,null);
+    const ic=sw<70?.36:.42;   // cầu thủ trên thanh: thu nhỏ theo độ rộng ô để không tràn khỏi thẻ
+    if(k==='isa')drawIsagi({x:x+mx,y:42,s:ic,icon:true});else drawPlayer(k,x+mx,42,ic,null);
     goldBall(x+mx-19,82,7);text(d.cost,x+mx-6,82,15,'#222','left');
     if(gold<d.cost){g.fillStyle='rgba(0,0,0,.3)';rr(x,6,bw,88,8);g.fill();}
     if(cds[k]>0){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+2,8,bw-4,84*cds[k]/d.cd);text(Math.ceil(cds[k]/60)+'s',x+mx,50,cds[k]>=3600?20:22);}});
