@@ -170,7 +170,7 @@ function drawMower(m){const fy=TOP+m.row*CELL+92;
   if(!ok(SP.mw)){g.fillStyle='#fff';g.beginPath();g.arc(m.x,fy-30,18,0,7);g.fill();return;}
   const f=m.run?4+Math.floor(m.t/5)%4:Math.floor(m.t/12)%4,sz=118;
   g.drawImage(SP.mw,f*128,0,128,128,m.x-sz/2,fy-sz*.95,sz,sz);}
-const FIELD_S=.7;   // cỡ cầu thủ trên sân (đơn vị: tỉ lệ so với ô 135px)
+const FIELD_S=.95;   // cỡ cầu thủ trên sân (đơn vị: tỉ lệ so với ô 135px)
 function drawWorld(){
   g.save();if(shake>0)g.translate((rnd()-.5)*shake*.6,(rnd()-.5)*shake*.6);
   drawBoard();drawDefLine();
