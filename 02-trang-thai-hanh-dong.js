@@ -12,15 +12,16 @@ let zq=[];   // hàng đợi loại zombie của màn (đúng số lượng từ
 function makeQueue(L){const q=[];['n','cone','bucket'].forEach((t,i)=>{for(let k=0;k<L.c[i];k++)q.push(t)});
   for(let i=q.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[q[i],q[j]]=[q[j],q[i]];}
   const nb=L.c[3]||0;for(let b=0;b<nb;b++)q.splice(Math.floor(q.length*(b+1)/(nb+1)),0,'boss');   // boss rải đều trong màn
+  const nr=L.c[4]||0;for(let k=0;k<nr;k++)q.splice(Math.floor(q.length*(k+1)/(nr+1)),0,'ref');   // trọng tài rải đều trong màn
   return q.reverse();}   // spawnZ lấy từ cuối mảng
 // Cầu thủ chỉ hiện trên băng ghế khi đã mở khóa theo vòng đấu hiện tại
 function vis(){return ORDER.filter(k=>PL[k].unlock<=lv)}
 function newMowers(){return [0,1,2,3,4].map(r=>({row:r,x:34,run:false,t:0}))}
 function say(m){notice=m;noticeT=110}
-function start(i,e){lv=i;endless=!!e;wave=1;scene='play';isagi=null;isaShots=[];isaFx=[];rbFx=[];gold=150;sel='str';removeMode=false;pl=[];zs=[];shots=[];balls=[];parts=[];txts=[];rings=[];mowers=newMowers();zq=makeQueue(curL());
+function start(i,e){lv=i;endless=!!e;if(endless)clearEndless();wave=1;scene='play';isagi=null;isaShots=[];isaFx=[];rbFx=[];endBalls=[];gold=150;sel='str';removeMode=false;pl=[];zs=[];shots=[];balls=[];parts=[];txts=[];rings=[];mowers=newMowers();zq=makeQueue(curL());
   ORDER.forEach(k=>cds[k]=0);frame=0;skyT=0;spawnT=600;spawned=0;killed=0;bigDone=false;paused=false;shake=0;say(endless?'Vô tận - Đợt 1: sẵn sàng!':LN[i]+': sẵn sàng!');}
 function win(){scene='win';removeMode=false;if(lv<5&&sv.unlocked<lv+2){sv.unlocked=lv+2;save();}sfxWin();}
-function lose(){if(scene!=='play')return;scene='lose';removeMode=false;sfxLose();}
+function lose(){if(scene!=='play')return;if(endless)clearEndless();scene='lose';removeMode=false;sfxLose();}
 
 // ===== HÀNH ĐỘNG =====
 function mkBall(x,y,ty){balls.push({x,y,ty,t:0,life:600,fall:true})}
@@ -47,9 +48,10 @@ function plantAt(r,col){if(r<0||r>=ROWS||col<0||col>=COLS)return;
   const d=PL[sel];if(d.unlock>lv)return;if(cds[sel]>0){sfxDeny();return say('Đang hồi chiêu!');}if(gold<d.cost){sfxDeny();return say('Không đủ bóng vàng!');}
   gold-=d.cost;cds[sel]=d.cd;pl.push({k:sel,row:r,col,hp:d.hp,t:0,anim:0,hit:0,pop:.3,fuse:60});sfxPlant(sel);}
 function boom(p){const px=p.col*CELL+50,py=TOP+p.row*CELL+50;
-  zs.forEach(z=>{if(Math.hypot(z.x-px,TOP+z.row*CELL+50-py)<150)z.hp-=45});
+  zs.forEach(z=>{if(Math.hypot(z.x-px,TOP+z.row*CELL+50-py)<150)z.hp-=65});
   p.hp=0;burst(px,py,'#ff7a2a',40);burst(px,py,'#ffd23d',24);burst(px,py,'#fff',10);rings.push({x:px,y:py,r:20,l:26},{x:px,y:py,r:5,l:20});shake=22;sfxBoom();}
 function spawnZ(L){const t=zq.pop()||'n',d=ZT[t],m=waveMul(),hp=Math.round(d.hp*m.hp);
-  zs.push({row:Math.floor(rnd()*ROWS),x:W+20,hp:hp,max:hp,type:t,sp:d.sp*m.sp*(.9+rnd()*.25),bite:0,slow:0,hit:0,ph:rnd()*6});spawned++;if(t==='boss')sfxBoss();}
+  zs.push({row:Math.floor(rnd()*ROWS),x:W+20,hp:hp,max:hp,type:t,sp:d.sp*m.sp*(.9+rnd()*.25),bite:0,slow:0,hit:0,ph:rnd()*6,
+    chargeCd:t==='ref'?600:0,chargeT:0,whistleT:0,kbT:0});spawned++;if(t==='boss')sfxBoss();if(t==='ref')sfxRefWhistle();}
 
 

@@ -140,8 +140,23 @@ function drawPlayer(k,x,y,s,p){if(k==='end')return drawEndou(x,y,s,p);if(!ok(SP.
   g.drawImage(SP.pl,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);
   if(p&&p.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.pl,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);}
   g.restore();}
+function drawRef(z){const y=TOP+z.row*CELL+92,sz=MW_SZ;
+  if(!ok(SP.tt)){return drawZV(z);}
+  let row=0,f=Math.floor((frame+z.ph*10)/8)%4;
+  if(z.kbT>0){row=1;f=4;}
+  else if(z.stun>0){row=1;f=5;}
+  else if(z.whistleT>0){row=0;f=6;}
+  else if(z.chargeT>0){row=0;f=4+Math.floor(frame/5)%2;}
+  else if(z.eat){row=1;f=Math.floor((frame+z.ph*10)/6)%3;}
+  const sh=z.eat?Math.sin(frame*.9)*2:0;
+  g.save();g.translate(z.x+sh,y);g.scale(-1,1);
+  g.drawImage(SP.tt,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);
+  if(z.slow>0){g.globalAlpha=.35;g.fillStyle='#58b8f0';g.fillRect(-26,-92,52,88);g.globalAlpha=1;}
+  if(z.hit>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(SP.tt,f*128,row*128,128,128,-sz/2,-sz*.95,sz,sz);}
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;g.restore();
+  if(z.hp<z.max){g.fillStyle='#333';g.fillRect(z.x-22,y-96,44,6);g.fillStyle='#e74747';g.fillRect(z.x-22,y-96,44*Math.max(0,z.hp/z.max),6);}}
 const ZF={n:8,cone:8,bucket:5,boss:5};   // số khung chạy của từng loại trong zombie.png (lưới 8 cột x 6 hàng, hàng 3-5 là bản đóng băng; kích thước ô tự lấy theo ảnh)
-function drawZ(z){if(!ok(SP.zb))return drawZV(z);
+function drawZ(z){if(z.type==='ref')return drawRef(z);if(!ok(SP.zb))return drawZV(z);
   const zw=SP.zb.naturalWidth/8,zh=SP.zb.naturalHeight/6,nf=ZF[z.type],sc=z.type==='boss'?1.8:1,row=({n:0,cone:1,bucket:2,boss:2})[z.type]+(z.slow>0?3:0);
   const f=Math.floor((frame+z.ph*10)/(z.eat?4:6))%nf,y=TOP+z.row*CELL+92,sh=z.eat?Math.sin(frame*.9)*2:0;
   g.save();g.translate(z.x+sh,y);g.drawImage(SP.zb,f*zw,row*zh,zw,zh,-59*sc,-110*sc,118*sc,118*sc);
@@ -239,8 +254,9 @@ function drawPlay(){
     text('TẠM DỪNG',450,185,46,'#fff');
     btn(300,240,300,62,'Tiếp tục',()=>{paused=false;},'#79c850');
     btn(300,316,300,58,endless?'Chơi lại vô tận':'Chơi lại màn này',()=>{start(lv,endless);},'#e9c747');
-    btn(300,388,300,58,endless?'Về menu':'Chọn màn / Menu',()=>{paused=false;scene=endless?'menu':'levels';},'#cfd8c8');
+    btn(300,388,300,58,endless?'Về menu':'Chọn màn / Menu',()=>{if(endless)saveEndless();paused=false;scene=endless?'menu':'levels';},'#cfd8c8');
     audioBtns(458);
+    if(endless)text('Tiến độ vô tận đã tự động lưu',450,524,14,'#a8e6a3');
   }
   if(scene==='win'){overlay(.7);text(lv===5?'VÔ ĐỊCH!':'CHIẾN THẮNG!',450,220,50,'#ffe27a');text('Zombie đã hạ: '+killed,450,275,24);
     if(lv<5)btn(300,320,300,70,'Tiếp: '+LN[lv+1],()=>start(lv+1));btn(300,405,300,60,'Chọn màn',()=>{scene='levels'},'#cfd8c8');}
@@ -251,13 +267,18 @@ function drawMenu(){
   g.fillStyle='#17301c';g.fillRect(0,0,W,H);if(boardReady){g.globalAlpha=.5;g.drawImage(boardImg,0,50,W,500);g.globalAlpha=1;}
   goldBall(450,100,40,frame*.01);text('PVZ BÓNG ĐÁ',450,185,58,'#fff');text('Bảo vệ khung thành khỏi zombie!',450,232,22,'#e9e9c8');
   btn(350,268,200,64,'CHƠI',()=>{scene='levels'});
-  btn(350,342,200,64,'VÔ TẬN',()=>start(5,true),'#7fd0ff');
+  if(sv.endlessSave){
+    btn(240,342,205,64,'TIẾP TỤC Đ'+sv.endlessSave.wave,()=>loadEndless(),'#5fd38d');
+    btn(455,342,205,64,'VÔ TẬN MỚI',()=>start(5,true),'#7fd0ff');
+  }else{
+    btn(350,342,200,64,'VÔ TẬN',()=>start(5,true),'#7fd0ff');
+  }
   btn(350,416,200,64,'ALBUM',()=>{scene='album';albTab=0;albSel=0;albAn=0;albT=0;},'#d9b6ff');
   if(sv.best)text('Kỷ lục vô tận: '+sv.best+' đợt',450,500,16,'#e9e9c8');
   audioBtns(520);}
 function drawLevels(){
   g.fillStyle='#17301c';g.fillRect(0,0,W,H);text('Chọn vòng đấu',450,110,44);
-  const UH={1:'Mở khóa: Cầu thủ cánh',2:'Mở khóa: Sút xa',3:'Mở khóa: Myth',4:'Mở khóa: Isagi Yoichi',5:'Boss: 3 cầu thủ đen khổng lồ'};
+  const UH={1:'Mở khóa: Neymar',2:'Mở khóa: Pelé',3:'Mở khóa: Myth & Endou',4:'Mở khóa: Isagi Yoichi',5:'Boss: 3 cầu thủ đen khổng lồ'};
   for(let i=0;i<LN.length;i++){const x=70+(i%3)*260,y=190+Math.floor(i/3)*150,ok=i<sv.unlocked;
     btn(x,y,240,120,ok?LN[i]:'🔒 '+LN[i],ok?()=>start(i):null,ok?'#e9c747':'#777');
     if(UH[i])text(UH[i],x+120,y+100,14,ok?'#3a2d00':'#444');}

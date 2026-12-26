@@ -15,7 +15,7 @@ c.addEventListener('pointerdown',e=>{e.preventDefault();
   }
   if(inRect(x,y,720,14,48,68)){muted=!muted;if(muted){victoryAudio.pause();}return;}
   if(inRect(x,y,774,14,48,68)){start(lv,endless);return;}
-  if(inRect(x,y,828,14,62,68)){paused=true;return;}
+  if(inRect(x,y,828,14,62,68)){if(endless)saveEndless();paused=true;return;}
   if(isagi&&isagi.hp>0&&inRect(x,y,IH.x,IH.y,IH.w,IH.h)){if(inRect(x,y,IH.x+158,IH.y+6,IH.w-164,IH.h-12))activateAbsoluteAdaptation();return;}
   if(collect(x,y))return;
   if(y<TOP){const sw=slotW();vis().forEach((k,i)=>{if(inRect(x,y,10+i*sw,6,sw-4,88)){sel=k;removeMode=false;sfxClick();}});return;}
@@ -25,6 +25,9 @@ c.addEventListener('pointerdown',e=>{e.preventDefault();
 window.addEventListener('keydown',()=>{
   au();
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene==='play')paused=true});
-document.addEventListener('visibilitychange',()=>{if(AC&&AC.suspend)document.hidden?AC.suspend():AC.resume();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&scene==='play'){if(endless)saveEndless();paused=true;}
+  if(AC&&AC.suspend)document.hidden?AC.suspend():AC.resume();
+});
+window.addEventListener('beforeunload',()=>{if(endless&&scene==='play')saveEndless();});
 

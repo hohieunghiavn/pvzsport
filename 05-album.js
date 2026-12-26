@@ -11,18 +11,18 @@ function plE(k,acts,lines,x){const d=PL[k],r=ORDER.indexOf(k),st=k==='bomb'?10:1
 function zE(t,name,row,nf,lines,zsc){const d=ZT[t],idx={n:0,cone:1,bucket:2,boss:3}[t],at=LV.map((L,i)=>(L.c[idx]||0)>0?LS[i]:null).filter(Boolean).join(', ');
   return{name,zsc,anims:[pa('Đi','zb',row,0,nf,6),pa('Cắn','zb',row,0,nf,4),pa('Bị làm chậm','zb',row+3,0,nf,6)],
     stats:['Máu '+d.hp+' · tốc độ '+vn(d.sp)+' px/frame (≈'+Math.round(d.sp*60)+' px/giây)',
-      t==='boss'?'Cắn: 25% máu tối đa của mục tiêu mỗi 0,8 giây':'Cắn: 20 sát thương mỗi 0,8 giây',
+      t==='boss'?'Cắn: 20% máu tối đa (15% với Maldini) mỗi 0,8 giây':'Cắn: 20 sát thương mỗi 0,8 giây',
       'Xuất hiện ở: '+(at||'—')].concat(lines,['Vô tận: máu và tốc độ tăng dần theo đợt'])};}
 let ALBC=null;function albData(){return ALBC||(ALBC=albBuild())}   // dựng khi mở Album lần đầu (cần ZF và ảnh đã khai báo)
 function albBuild(){return [
   [{name:'Captain Tsubasa (hộ vệ)',anims:[pa('Đứng canh','mw',0,0,4,12),pa('Lao ra dọc hàng','mw',0,4,4,5)],
     stats:['Mỗi hàng 1 hộ vệ, đứng ở vạch trắng bên trái','Kích hoạt khi zombie chạm mép trái hàng đó','Lao dọc hàng 9 px/frame rồi biến mất','Zombie thường, nón, xô chạm vào: hạ ngay','Boss: chỉ bị trừ 150 máu (mỗi boss 1 lần)','Mất hộ vệ mà zombie vào mép trái = thua','Không đặt được cầu thủ vào ô có hộ vệ']}],
-  [plE('mid',[pa('Tạo bóng vàng','pl',0,4,4,12)],['Cứ 7 giây tạo 1 bóng vàng (+25)','Bóng rơi từ trên xuống, chạm để nhặt','Không tấn công'],{fx:[{n:'Bóng vàng',k:'gold'}]}),
+  [plE('mid',[pa('Tạo bóng vàng','pl',0,4,4,12)],['Cứ 8 giây tạo 1 bóng vàng (+25)','Bóng rơi từ trên xuống, chạm để nhặt','Không tấn công'],{fx:[{n:'Bóng vàng',k:'gold'}]}),
    plE('str',[pa('Sút bóng','pl',1,4,4,3.5)],['Bắn bóng 2 sát thương mỗi 1,2 giây','Chỉ bắn khi hàng có zombie phía trước','Bóng bay 6 px/frame'],{fx:[{n:'Bóng sút',k:'ball'}]}),
    plE('gk',[],['Tường chắn, không tấn công','Máu gấp hơn 5 lần cầu thủ thường']),
    plE('def',[pa('Sút bóng băng','pl',3,4,4,3.5)],['Bắn bóng băng 2 sát thương','Zombie trúng bị chậm 50% trong 4 giây','Nhịp bắn 1,2 giây'],{fx:[{n:'Bóng băng',k:'ice'}]}),
-   plE('bomb',[pa('Nạp lửa rồi phát nổ','pl',4,4,4,12)],['Tự nổ sau '+vn((BOMB_IDLE+BOMB_ACT)/60)+' giây','Nổ: 45 sát thương, bán kính 150 px','Dùng 1 lần, biến mất sau khi nổ'],{fx:[{n:'Phát nổ',k:'bomb'}]}),
-   plE('cap',[pa('Sút xuyên hàng','pl',5,4,4,3.5)],['Mỗi 6 giây sút 1 quả xuyên cả hàng','3 sát thương cho mỗi zombie bị xuyên','Hào quang: cầu thủ ở 4 ô kề bắn nhanh hơn ≈25%'],{fx:[{n:'Bóng xuyên hàng',k:'pierce'}],aura:true}),
+   plE('bomb',[pa('Nạp lửa rồi phát nổ','pl',4,4,4,12)],['Tự nổ sau '+vn((BOMB_IDLE+BOMB_ACT)/60)+' giây','Nổ: 65 sát thương, bán kính 150 px','Dùng 1 lần, biến mất sau khi nổ'],{fx:[{n:'Phát nổ',k:'bomb'}]}),
+   plE('cap',[pa('Sút xuyên hàng','pl',5,4,4,3.5)],['Mỗi 4,5 giây sút 1 quả xuyên cả hàng','4 sát thương cho mỗi zombie bị xuyên','Hào quang: cầu thủ ở 4 ô kề bắn nhanh hơn ≈29%'],{fx:[{n:'Bóng xuyên hàng',k:'pierce'}],aura:true}),
    {name:'Isagi Yoichi (áo số 11)',anims:[pa('Đứng yên','is',0,0,4,12),pa('Chạy ngang','is',0,4,8,5),pa('Chạy chéo xuống','is',0,12,8,5),pa('Sút thường','is',0,20,5,4),pa('Direct Shot','is',0,25,6,4),
       pa('Kích hoạt Flow','is',0,31,6,6),pa('Chạy trong Flow','is',0,37,8,4),pa('Sút trong Flow','is',0,45,6,4),pa('Bị thương','is',0,51,3,6),pa('Chết','is',0,54,6,6)],
     fx:[{n:'Thường',k:'ib',row:0},{n:'Direct Shot',k:'ib',row:1},{n:'Flow thường',k:'ib',row:2},{n:'Flow Direct Shot',k:'ib',row:3}],
@@ -32,10 +32,17 @@ function albBuild(){return [
       'Năng lượng +5/+15/+10/+25 (đòn/DS/hạ/boss)','Flow '+(ISAGI.flowT/60)+'s: chạy '+vn(ISAGI.flowSpeed)+' · ST '+ISAGI.flowDmg+'/'+ISAGI.flowDsDmg+' · nhìn toàn sân']},
    {name:'Endou Mamoru (áo số 1)',anims:[pa('Đứng chờ','en',0,0,4,12),pa('Bắt bóng','en',0,4,4,12),pa('Thần Tay','en',1,0,8,6)],
     stats:['Giá '+PL.end.cost+' bóng vàng · đặt lại sau '+vn(PL.end.cd/60)+' giây · máu '+PL.end.hp+' · mở khóa: '+LN[PL.end.unlock],
-      'Thần Tay: bắt zombie trong 2 ô phía trước, đẩy lùi 2 ô','Zombie bị choáng 3 giây (boss chỉ đẩy lùi 1 ô)','Thần Tay hồi '+vn(END.cd/60)+' giây, bắt 1 zombie mỗi lần',
-      'Hồi 5% máu mỗi 5 giây cho cầu thủ và Isagi đứng trong 2 ô phía trước, 3 hàng']}],
+      'Thần Tay: bắt zombie trong 2 ô phía trước, đẩy lùi 2 ô','Zombie bị choáng 2,5 giây (boss chỉ đẩy lùi 1 ô)','Thần Tay hồi '+vn(END.cd/60)+' giây, bắt 1 zombie mỗi lần',
+      'Hồi 4% máu mỗi 5 giây cho cầu thủ và Isagi đứng trong 2 ô phía trước, 3 hàng']}],
   [zE('n','Zombie thường',0,ZF.n,['Hộ vệ chạm vào: bị hạ ngay'],1.35),zE('cone','Zombie đội nón',1,ZF.cone,['Hộ vệ chạm vào: bị hạ ngay'],1.35),
-   zE('bucket','Zombie đội xô',2,ZF.bucket,['Hộ vệ chạm vào: bị hạ ngay'],1.35),zE('boss','Boss: cầu thủ đen khổng lồ',2,ZF.boss,['Vẽ to gấp 1,8 lần','Hộ vệ chỉ trừ 150 máu mỗi boss'],.85*1.8)]];}
+   zE('bucket','Zombie đội xô',2,ZF.bucket,['Hộ vệ chạm vào: bị hạ ngay'],1.35),zE('boss','Boss: cầu thủ đen khổng lồ',2,ZF.boss,['Vẽ to gấp 1,8 lần','Hộ vệ chỉ trừ 150 máu mỗi boss'],.85*1.8),
+   {name:'Trọng tài (quái tinh anh)',anims:[pa('Đi','tt',0,0,4,8),pa('Lao tới','tt',0,4,2,5),pa('Thổi còi','tt',0,6,1,12),pa('Tấn công','tt',1,0,3,6),pa('Bị đẩy lùi','tt',1,4,1,12),pa('Choáng','tt',1,5,1,12)],
+    stats:['Máu '+ZT.ref.hp+' · tốc độ '+vn(ZT.ref.sp)+' px/frame (≈'+Math.round(ZT.ref.sp*60)+' px/giây)',
+      'Tấn công: 30 sát thương mỗi 0,8 giây',
+      'Xuất hiện ở: TK, BK, CK (vô tận từ đợt 4)',
+      'Cứ 10s thổi còi rồi lao nhanh 1 ô trong 1,5s (vượt qua cầu thủ)',
+      'Thần Tay: đẩy lùi 2 ô, choáng 3 giây',
+      'Hộ vệ chạm vào: bị hạ ngay · bị làm chậm 50% bởi bóng băng']}]];}
 function fitText(s,x,y,size,maxW,col,al){g.font='bold '+size+'px Arial';while(size>10&&g.measureText(s).width>maxW){size--;g.font='bold '+size+'px Arial';}text(s,x,y,size,col,al);}
 function chip(x,y,w,h,label,on,fn){g.fillStyle=on?'#e9c747':'#2d4a31';rr(x,y,w,h,8);g.fill();g.strokeStyle=on?'#fff':'#5f8a63';g.lineWidth=2;g.stroke();
   fitText(label,x+w/2,y+h/2,16,w-14,on?'#222':'#e6f2e0');btns.push({x,y,w,h,fn});}
@@ -44,6 +51,7 @@ function drawAlbSprite(a,cx,feet,zsc,narrow){const i=a.c0+Math.floor(albT/a.st)%
   if(a.im==='mw'&&ok(SP.mw)){const sz=160;g.drawImage(SP.mw,i*128,0,128,128,cx-sz/2,feet-sz*.95,sz,sz);return;}
   if(a.im==='zb'&&ok(SP.zb)){const zw=SP.zb.naturalWidth/8,zh=SP.zb.naturalHeight/6,sz=118*(zsc||1.35);g.drawImage(SP.zb,i*zw,a.row*zh,zw,zh,cx-sz/2,feet-sz*110/118,sz,sz);return;}
   if(a.im==='en'&&ok(SP.en)){const sz=narrow?150:170;g.drawImage(SP.en,i*128,a.row*128,128,128,cx-sz/2,feet-sz*.95,sz,sz);return;}
+  if(a.im==='tt'&&ok(SP.tt)){const sz=170;g.save();g.translate(cx,feet);g.scale(-1,1);g.drawImage(SP.tt,i*128,a.row*128,128,128,-sz/2,-sz*.95,sz,sz);g.restore();return;}
   if(a.im==='is'&&ok(SP.is)){const sz=narrow?165:190;g.drawImage(SP.is,(i%8)*100,(i>>3)*100,100,100,cx-sz/2,feet-sz*.98,sz,sz);return;}
   text('Chưa tải ảnh',cx,feet-90,16,'#aaa');}
 // Hào quang của Đội trưởng (giống trong game: vòng sáng nhấp nháy phía sau cầu thủ)

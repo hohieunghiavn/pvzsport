@@ -2,8 +2,8 @@
 // ===== ISAGI YOICHI (hồ sơ V1.1) =====
 // Hệ thống độc lập: Isagi không nằm trong mảng pl (không đứng theo ô), có tọa độ x/y riêng. Đơn vị thời gian: frame (60 = 1 giây).
 // Khung trong isagi.png: idle 0-3 | chạy 4-11 | chạy chéo 12-19 | sút thường 20-24 | Direct Shot 25-30 | kích hoạt Flow 31-36 | chạy Flow 37-44 | sút Flow 45-50 | bị thương 51-53 | chết 54-59
-const ISAGI={maxHp:650,speed:1.5,flowSpeed:2.4,dmg:3,flowDmg:4,gap:108,flowGap:72,dsDmg:12,flowDsDmg:18,dsCd:360,dsRange:350,dsSpeed:12,
-  hitRange:220,detectC:4,detectR:4,scan:15,maxEn:100,flowT:720};
+const ISAGI={maxHp:500,speed:1.4,flowSpeed:2.2,dmg:3,flowDmg:4,gap:108,flowGap:72,dsDmg:10,flowDsDmg:15,dsCd:420,dsRange:330,dsSpeed:12,
+  hitRange:210,detectC:2,detectR:2,scan:15,maxEn:100,flowT:600};
 const IH={x:610,y:540,w:280,h:52};   // bảng năng lượng + nút Absolute Adaptation (góc dưới phải sân)
 function slotW(){const n=vis().length;return n>7?62:n>6?72:86}   // 7 ô cầu thủ trên thanh trên thì co hẹp lại cho vừa
 function zy(z){return TOP+z.row*CELL+50}
@@ -29,7 +29,7 @@ function isaCol(){return Math.max(0,Math.min(COLS-1,Math.floor(isagi.x/CELL)))}
 // Phát hiện zombie trong vùng ±2 ô ngang và ±2 ô dọc quanh ô Isagi đang đứng (Flow: toàn sân)
 function isaValid(z){return z.hp>0&&z.x<W-5&&(isagi.flow>0||(Math.abs(Math.floor(z.x/CELL)-isaCol())<=ISAGI.detectC&&Math.abs(z.row-isaRow())<=ISAGI.detectR))}
 // Meta Vision: điểm ưu tiên mục tiêu
-function calculateTargetScore(z){let s={n:10,cone:20,bucket:30,boss:50}[z.type]||10;
+function calculateTargetScore(z){let s={n:10,cone:20,bucket:30,ref:42,boss:50}[z.type]||10;
   if(z.x<220)s+=40;   // gần vạch trái (khung thành)
   s-=Math.min(10,5*pl.filter(p=>p.row===z.row&&p.col*CELL<z.x&&['shoot','ice','cap'].includes(PL[p.k].role)).length);   // đã có cầu thủ khác bắn
   return s-Math.min(30,Math.hypot(z.x-isagi.x,zy(z)-isagi.y)/20);}

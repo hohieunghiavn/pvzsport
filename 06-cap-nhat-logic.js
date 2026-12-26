@@ -1,12 +1,12 @@
 // ===== ENDOU MAMORU =====
 // Thần Tay: bắt zombie đứng trong 2 ô phía trước Endou (cùng hàng). Đẩy lùi 2 ô, choáng 3 giây. Boss chỉ đẩy lùi 1 ô, không choáng.
 // Hồi máu thụ động: mỗi 5 giây hồi 5% máu tối đa cho cầu thủ (và Isagi) trong vùng 2 ô phía trước, 3 hàng (hàng của Endou và hai hàng kề).
-const END={reach:2,push:2,stun:180,cd:720,gh:72,healT:300,heal:.05,ballL:60};   // gh: thời gian Thần Tay (frame), 72 = mỗi khung ~0,15 giây cho dễ nhìn
+const END={reach:2,push:2,stun:150,cd:840,gh:72,healT:300,heal:.04,ballL:60};   // gh: thời gian Thần Tay (frame), 72 = mỗi khung ~0,15 giây cho dễ nhìn
 let endBalls=[];   // bóng bật ngược sau Thần Tay (chỉ hiệu ứng, không gây sát thương)
 function updateEndou(){
   for(let i=endBalls.length-1;i>=0;i--){const b=endBalls[i],z=b.z;b.t++;const k=Math.min(1,b.t/b.l),tx=z.hp>0?z.x:b.x;b.x=b.x0+(tx-b.x0)*(1-(1-k)*(1-k));
     if(b.t>=b.l){endBalls.splice(i,1);
-      if(z.hp>0){const boss=z.type==='boss';z.x+=(boss?1:END.push)*CELL;if(!boss)z.stun=END.stun;z.hit=6;burst(z.x,TOP+b.row*CELL+50,'#ffd23d',14);sfxHit(false);}}}
+      if(z.hp>0){const boss=z.type==='boss';z.x=Math.min(W+20,z.x+(boss?1:END.push)*CELL);if(!boss){z.stun=z.type==='ref'?180:END.stun;z.kbT=24;z.chargeT=0;z.whistleT=0;}z.hit=6;burst(z.x,TOP+b.row*CELL+50,'#ffd23d',14);sfxHit(false);}}}
   for(const p of pl){if(p.k!=='end'||p.hp<=0)continue;
     if(p.gcd===undefined)p.gcd=0;   // hồi chiêu Thần Tay (frame)
     if(p.gh>0)p.gh--;
@@ -48,14 +48,14 @@ function update(){
     if(b.fall){b.y+=1.4;if(b.y>=b.ty){b.y=b.ty;b.fall=false;}}else if(--b.life<=0)balls.splice(i,1);}
   for(const p of pl){p.t++;if(p.anim>0)p.anim--;if(p.hit>0)p.hit--;p.pop+=(1-p.pop)*.25;
     const r=PL[p.k].role;
-    if(r==='make'&&p.t%420===0){mkBall(p.col*CELL+50,TOP+p.row*CELL+30,TOP+p.row*CELL+75);p.anim=MAKE_ANIM;}
-    if((r==='shoot'||r==='ice')&&p.t>=(capNear(p)?58:72)&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){
+    if(r==='make'&&p.t%480===0){mkBall(p.col*CELL+50,TOP+p.row*CELL+30,TOP+p.row*CELL+75);p.anim=MAKE_ANIM;}
+    if((r==='shoot'||r==='ice')&&p.t>=(capNear(p)?56:72)&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){
       p.t=0;p.anim=14;shots.push({row:p.row,x:p.col*CELL+80,ice:r==='ice',a:0,v:Math.floor(rnd()*2)});sfxKick(r==='ice');}
-    if(r==='cap'&&p.t>=360&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){p.t=0;p.anim=14;shots.push({row:p.row,x:p.col*CELL+80,pierce:true,hit:new Set(),a:0});sfxPierce();}
+    if(r==='cap'&&p.t>=270&&zs.some(z=>z.row===p.row&&z.x>p.col*CELL)){p.t=0;p.anim=14;shots.push({row:p.row,x:p.col*CELL+80,pierce:true,hit:new Set(),a:0});sfxPierce();}
     if(r==='bomb'){if(p.t>=BOMB_IDLE+BOMB_ACT-6)p.hit=2;if(p.t>=BOMB_IDLE+BOMB_ACT)boom(p);}}
   if(pl.some(p=>p.hp<=0&&PL[p.k].role!=='bomb'))sfxPlantDie();pl=pl.filter(p=>p.hp>0);
   for(let i=shots.length-1;i>=0;i--){const s=shots[i];
-    if(s.pierce){s.x+=9;s.a+=1;for(const z of zs)if(z.row===s.row&&!s.hit.has(z)&&Math.abs(z.x-s.x)<45){z.hp-=3;z.hit=6;s.hit.add(z);burst(z.x,TOP+z.row*CELL+50,'#ffb347',6);sfxPierceHit();}
+    if(s.pierce){s.x+=9;s.a+=1;for(const z of zs)if(z.row===s.row&&!s.hit.has(z)&&Math.abs(z.x-s.x)<45){z.hp-=4;z.hit=6;s.hit.add(z);burst(z.x,TOP+z.row*CELL+50,'#ffb347',6);sfxPierceHit();}
       if(s.x>W+140)shots.splice(i,1);continue;}
     s.x+=6;s.a+=.3;
     const z=zs.find(z=>z.row===s.row&&Math.abs(z.x-s.x)<28);
@@ -64,12 +64,17 @@ function update(){
   for(let i=rbFx.length-1;i>=0;i--)if(++rbFx[i].t>=16)rbFx.splice(i,1);
   updateIsagi();
   updateEndou();
-  for(let i=zs.length-1;i>=0;i--){const z=zs[i];if(z.hit>0)z.hit--;if(z.slow>0)z.slow--;
-    const col=Math.floor((z.x-20)/CELL),p=getPl(z.row,col);
-    if(z.stun>0){z.stun--;z.eat=false;z.bite=0;}   // zombie đang choáng: không đi, không cắn
-    else if(p&&z.x<=col*CELL+CELL-15){z.eat=true;if(++z.bite>=48){z.bite=0;p.hp-=(z.type==='boss'?Math.round(PL[p.k].hp*.25):20);p.hit=8;sfxBite();}}
-    else if(isaTouch(z)){z.eat=true;if(++z.bite>=48){z.bite=0;damageIsagi(z.type==='boss'?Math.round(ISAGI.maxHp*.25):20);sfxBite();}}
-    else{z.x-=z.sp*(z.slow>0?.5:1);z.bite=0;z.eat=false;}
+  for(let i=zs.length-1;i>=0;i--){const z=zs[i];if(z.hit>0)z.hit--;if(z.slow>0)z.slow--;if(z.kbT>0)z.kbT--;
+    const col=Math.floor((z.x-20)/CELL),p=getPl(z.row,col),isRef=z.type==='ref',sl=z.slow>0?.5:1;
+    if(z.stun>0){z.stun--;z.eat=false;z.bite=0;}   // zombie/trọng tài đang choáng: không đi, không cắn
+    else if(isRef&&z.whistleT>0){z.whistleT--;z.eat=false;z.bite=0;if(z.whistleT===0)z.chargeT=90;}   // thổi còi trước khi lao
+    else if(isRef&&z.chargeT>0){z.chargeT--;z.x-=(CELL/90)*sl;z.eat=false;z.bite=0;if(z.chargeT===0)z.chargeCd=600;}   // lao tới 1 ô trong 1,5s, bỏ qua cắn
+    else{
+      if(isRef&&--z.chargeCd<=0){z.whistleT=24;z.eat=false;z.bite=0;sfxRefWhistle();}
+      else if(p&&z.x<=col*CELL+CELL-15){z.eat=true;if(++z.bite>=48){z.bite=0;p.hp-=(z.type==='boss'?Math.round(PL[p.k].hp*(p.k==='gk'?.15:.2)):isRef?30:20);p.hit=8;sfxBite();}}
+      else if(isaTouch(z)){z.eat=true;if(++z.bite>=48){z.bite=0;damageIsagi(z.type==='boss'?Math.round(ISAGI.maxHp*.2):isRef?30:20);sfxBite();}}
+      else{z.x-=z.sp*sl;z.bite=0;z.eat=false;}
+    }
     if(z.hp<=0){burst(z.x,TOP+z.row*CELL+50,'#7cba5a',12);killed++;zs.splice(i,1);sfxZDie(z.type==='boss');continue;}
     if(z.x<40){const m=mowers.find(m=>m.row===z.row);
       if(m&&!m.run){m.run=true;m.t=0;whistle();sfxRun();say('Hộ vệ lao ra!');}

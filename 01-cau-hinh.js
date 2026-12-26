@@ -14,6 +14,7 @@ const SP={pl:ld('cau-thu.png'),zb:ld('zombie.png'),it:ld('vat-pham.png'),bn:ld('
 SP.ib=ld('isagi-bong.png');   // bóng sút của Isagi: 1024x512, ô 128x128; hàng 0 sút thường, 1 Direct Shot, 2 sút thường Flow, 3 Direct Shot Flow; cột 0-3 bóng bay (đuôi bên trái), cột 4-7 nổ khi trúng
 SP.is=ld('isagi.png');
 SP.en=ld('endou-thantay.png');   // Endou: 1024x256, ô 128x128, 8 cột x 2 hàng; hàng 0 đứng chờ/bắt bóng, hàng 1 Thần Tay (cột 0-7)   // isagi.png: 800x800, ô 100x100, 60 khung (xem bảng frame trong khối ISAGI)
+SP.tt=ld('trongtai.png');   // Trọng tài (quái tinh anh): 1024x256, ô 128x128, 8 cột x 2 hàng; hàng 0 đi/lao/thổi còi, hàng 1 giơ thẻ/bị đẩy/choáng
 function ok(i){return i.complete&&i.naturalWidth>0}
 
 // Cầu thủ (cây): cost = giá bóng vàng, cd = hồi chiêu (60 frame = 1 giây)
@@ -22,20 +23,20 @@ const PL={
   str:{n:'Cristiano Ronaldo',num:7,cost:100,cd:450,hp:333,kit:'#3bb54a',role:'shoot',unlock:0},
   gk:{n:'Maldini',num:3,cost:75,cd:900,hp:1710,kit:'#8a5a2b',role:'wall',unlock:0},
   def:{n:'Neymar',num:11,cost:150,cd:450,hp:333,kit:'#58b8f0',role:'ice',unlock:1},
-  bomb:{n:'Pelé',num:9,cost:150,cd:1500,hp:333,kit:'#e04a3a',role:'bomb',unlock:2},
+  bomb:{n:'Pelé',num:9,cost:150,cd:1800,hp:333,kit:'#e04a3a',role:'bomb',unlock:2},
   cap:{n:'Myth',num:11,cost:175,cd:900,hp:333,kit:'#c0392b',role:'cap',unlock:3},
-  end:{n:'Endou Mamoru',num:1,cost:80,cd:900,hp:333,kit:'#e8762c',role:'god',unlock:3},   // Thần Tay + hồi máu thụ động: xem khối ENDOU trong 06
-  isa:{n:'Isagi',num:11,cost:250,cd:7200,hp:650,kit:'#1f4fd8',role:'isagi',unlock:4}   // Isagi: không nằm trong mảng pl (di chuyển tự do), xem khối ISAGI bên dưới
+  end:{n:'Endou Mamoru',num:1,cost:125,cd:1080,hp:333,kit:'#e8762c',role:'god',unlock:3},   // Thần Tay + hồi máu thụ động: xem khối ENDOU trong 06
+  isa:{n:'Isagi',num:11,cost:275,cd:5400,hp:500,kit:'#1f4fd8',role:'isagi',unlock:4}   // Isagi: không nằm trong mảng pl (di chuyển tự do), xem khối ISAGI bên dưới
 };
 const ORDER=['mid','str','gk','def','bomb','cap','isa','end'];
 const MAKE_ANIM=48;   // thời gian hoạt ảnh tạo bóng vàng của Tiền vệ (frame): càng lớn càng chậm
 // Tên vòng đấu (đầy đủ và viết tắt trên thanh trên)
 const LN=['Vòng bảng','Vòng 1/16','Vòng 1/8','Tứ kết','Bán kết','Chung kết'], LS=['VB','1/16','1/8','TK','BK','CK'];
-const ZT={n:{hp:13,sp:.34},cone:{hp:28,sp:.34},bucket:{hp:56,sp:.306},boss:{hp:165,sp:.2}};   // boss = cầu thủ đen khổng lồ (màn 6)
-// Màn chơi: n = số zombie, gap = khoảng cách sinh (frame), mix = tỉ lệ thường/nón/xô
+const ZT={n:{hp:14,sp:.34},cone:{hp:30,sp:.34},bucket:{hp:60,sp:.30},boss:{hp:170,sp:.21},ref:{hp:110,sp:.26}};   // boss = cầu thủ đen khổng lồ (màn 6), ref = Trọng tài (từ Tứ kết)
+// Màn chơi: n = số zombie, gap = khoảng cách sinh (frame), c = [thường, nón, xô, boss, trọng tài]
 const LV=[{n:7,gap:672,mix:[1,0,0],c:[7,0,0]},{n:9,gap:676,mix:[.9,.1,0],c:[8,1,0]},{n:13,gap:518,mix:[.7,.2,.1],c:[10,2,1]},
-          {n:17,gap:350,mix:[.6,.3,.1],c:[10,5,2]},{n:22,gap:389,mix:[.5,.27,.23],c:[11,6,5]},
-          {n:16,gap:340,mix:[.4,.25,.2],c:[7,3,3,3]}];
+          {n:19,gap:350,mix:[.6,.3,.1],c:[10,5,2,0,2]},{n:24,gap:389,mix:[.5,.27,.23],c:[11,6,5,0,2]},
+          {n:19,gap:340,mix:[.4,.25,.2],c:[7,3,3,3,3]}];
 
 // ===== LƯU TRỮ =====
 function load(){try{return JSON.parse(localStorage.getItem('pvzbd')||'{}')}catch(e){return{}}}
@@ -115,6 +116,12 @@ function audioBtns(y){
 function whistle(){
   snd(2850,0.14,'sine',0.08,120);
   setTimeout(()=>snd(2950,0.18,'sine',0.08,-80),90);
+}
+// Tiếng còi méo cho Phản diện Trọng tài (phương án a: lọc méo cao độ; có thể thay bằng file còi thật sau)
+function sfxRefWhistle(){
+  tone(2200,0.16,'sawtooth',0.06,-380);
+  tone(2380,0.18,'square',0.035,-420);
+  noise(0.14,0.04,'bandpass',2400,1500);
 }
 
 // Nhạc nền sử dụng file bgm.mp3 trong Sound.zip.
