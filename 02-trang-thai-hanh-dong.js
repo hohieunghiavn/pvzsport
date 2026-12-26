@@ -47,11 +47,18 @@ function plantAt(r,col){if(r<0||r>=ROWS||col<0||col>=COLS)return;
   if(getPl(r,col)){sfxDeny();return say('Ô này đã có cầu thủ!');}
   const d=PL[sel];if(d.unlock>lv)return;if(cds[sel]>0){sfxDeny();return say('Đang hồi chiêu!');}if(gold<d.cost){sfxDeny();return say('Không đủ bóng vàng!');}
   gold-=d.cost;cds[sel]=d.cd;pl.push({k:sel,row:r,col,hp:d.hp,t:0,anim:0,hit:0,pop:.3,fuse:60});sfxPlant(sel);}
-function boom(p){const px=p.col*CELL+50,py=TOP+p.row*CELL+50;
-  zs.forEach(z=>{if(Math.hypot(z.x-px,TOP+z.row*CELL+50-py)<150)z.hp-=65});
+function boom(p){const px=p.col*CELL+50,py=TOP+p.row*CELL+50,d=p.ycT>0?45:65;
+  zs.forEach(z=>{if(Math.hypot(z.x-px,TOP+z.row*CELL+50-py)<150)z.hp-=d});
   p.hp=0;burst(px,py,'#ff7a2a',40);burst(px,py,'#ffd23d',24);burst(px,py,'#fff',10);rings.push({x:px,y:py,r:20,l:26},{x:px,y:py,r:5,l:20});shake=22;sfxBoom();}
 function spawnZ(L){const t=zq.pop()||'n',d=ZT[t],m=waveMul(),hp=Math.round(d.hp*m.hp);
-  zs.push({row:Math.floor(rnd()*ROWS),x:W+20,hp:hp,max:hp,type:t,sp:d.sp*m.sp*(.9+rnd()*.25),bite:0,slow:0,hit:0,ph:rnd()*6,
+  let row=Math.floor(rnd()*ROWS);
+  if(t==='boss'){   // hạn chế spam boss ở hàng 1 (row 0) và rải đều boss qua các hàng trống
+    const free=[1,2,3,4].filter(r=>!zs.some(q=>q.type==='boss'&&q.hp>0&&q.row===r));
+    if(free.length)row=free[Math.floor(rnd()*free.length)];
+    else{const allFree=[0,1,2,3,4].filter(r=>!zs.some(q=>q.type==='boss'&&q.hp>0&&q.row===r));
+      row=allFree.length?allFree[Math.floor(rnd()*allFree.length)]:1+Math.floor(rnd()*(ROWS-1));}
+  }
+  zs.push({row,x:W+20,hp:hp,max:hp,type:t,sp:d.sp*m.sp*(.9+rnd()*.25),bite:0,slow:0,hit:0,ph:rnd()*6,
     chargeCd:t==='ref'?600:0,chargeT:0,whistleT:0,kbT:0});spawned++;if(t==='boss')sfxBoss();if(t==='ref')sfxRefWhistle();}
 
 

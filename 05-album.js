@@ -38,11 +38,11 @@ function albBuild(){return [
    zE('bucket','Zombie đội xô',2,ZF.bucket,['Hộ vệ chạm vào: bị hạ ngay'],1.35),zE('boss','Boss: cầu thủ đen khổng lồ',2,ZF.boss,['Vẽ to gấp 1,8 lần','Hộ vệ chỉ trừ 150 máu mỗi boss'],.85*1.8),
    {name:'Trọng tài (quái tinh anh)',anims:[pa('Đi','tt',0,0,4,8),pa('Lao tới','tt',0,4,2,5),pa('Thổi còi','tt',0,6,1,12),pa('Tấn công','tt',1,0,3,6),pa('Bị đẩy lùi','tt',1,4,1,12),pa('Choáng','tt',1,5,1,12)],
     stats:['Máu '+ZT.ref.hp+' · tốc độ '+vn(ZT.ref.sp)+' px/frame (≈'+Math.round(ZT.ref.sp*60)+' px/giây)',
-      'Tấn công: 30 sát thương mỗi 0,8 giây',
-      'Xuất hiện ở: TK, BK, CK (vô tận từ đợt 4)',
+      'Thẻ vàng: gây 30 ST (90%) + giảm 30% ST cầu thủ trong 5s',
+      'Thẻ đỏ: 10% đuổi ngay 1 cầu thủ đứng trước mặt',
+      'Xuất hiện ở: TK, BK, CK (vô tận từ đợt 3)',
       'Cứ 10s thổi còi rồi lao nhanh 1 ô trong 1,5s (vượt qua cầu thủ)',
-      'Thần Tay: đẩy lùi 2 ô, choáng 3 giây',
-      'Hộ vệ chạm vào: bị hạ ngay · bị làm chậm 50% bởi bóng băng']}]];}
+      'Thần Tay: đẩy lùi 2 ô, choáng 3 giây · Hộ vệ: hạ ngay']}]];}
 function fitText(s,x,y,size,maxW,col,al){g.font='bold '+size+'px Arial';while(size>10&&g.measureText(s).width>maxW){size--;g.font='bold '+size+'px Arial';}text(s,x,y,size,col,al);}
 function chip(x,y,w,h,label,on,fn){g.fillStyle=on?'#e9c747':'#2d4a31';rr(x,y,w,h,8);g.fill();g.strokeStyle=on?'#fff':'#5f8a63';g.lineWidth=2;g.stroke();
   fitText(label,x+w/2,y+h/2,16,w-14,on?'#222':'#e6f2e0');btns.push({x,y,w,h,fn});}
@@ -79,24 +79,25 @@ function drawAlbFx(f,x,y,w,h,t){
   else albBurst(x1,cy,q,f.k==='ice'?'#9fdcff':f.k==='pierce'?'#ffb347':'#fff',k);
   g.restore();}
 function drawAlbum(){
-  g.fillStyle='#17301c';g.fillRect(0,0,W,H);text('ALBUM',450,30,34,'#ffe27a');
-  ALB_TABS.forEach((t,i)=>chip(20+i*75,58,70,38,t,albTab===i,()=>{albTab=i;albSel=0;albAn=0;albT=0;}));
+  const ox=(W-900)/2;
+  g.fillStyle='#17301c';g.fillRect(0,0,W,H);text('ALBUM',W/2,30,34,'#ffe27a');
+  ALB_TABS.forEach((t,i)=>chip(ox+20+i*75,58,70,38,t,albTab===i,()=>{albTab=i;albSel=0;albAn=0;albT=0;}));
   const list=albData()[albTab],e=list[Math.min(albSel,list.length-1)],an=e.anims[Math.min(albAn,e.anims.length-1)],fx=e.fx||[];
-  list.forEach((q,i)=>chip(20,108+i*44,225,38,q.name,albSel===i,()=>{albSel=i;albAn=0;albT=0;}));
-  g.fillStyle='rgba(0,0,0,.35)';rr(255,52,630,470,12);g.fill();
-  fitText(e.name,275,76,24,590,'#fff','left');
+  list.forEach((q,i)=>chip(ox+20,108+i*44,225,38,q.name,albSel===i,()=>{albSel=i;albAn=0;albT=0;}));
+  g.fillStyle='rgba(0,0,0,.35)';rr(ox+255,52,630,470,12);g.fill();
+  fitText(e.name,ox+275,76,24,590,'#fff','left');
   // khung 1: nhân vật (có hào quang nếu có); khung 2: hiệu ứng bóng
-  const bx=270,by=96,bh=200,w1=fx.length?180:365,cx=bx+w1/2,feet=by+176;
+  const bx=ox+270,by=96,bh=200,w1=fx.length?180:365,cx=bx+w1/2,feet=by+176;
   g.fillStyle='#10240f';rr(bx,by,w1,bh,10);g.fill();g.strokeStyle='#5f8a63';g.lineWidth=2;g.stroke();
   g.save();rr(bx,by,w1,bh,10);g.clip();
   if(e.aura)drawAlbAura(cx,feet);
   g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(cx,feet-2,50,10,0,0,7);g.fill();
   drawAlbSprite(an,cx,feet,e.zsc,fx.length>0);g.restore();
-  if(fx.length){const fx0=455;g.fillStyle='#10240f';rr(fx0,by,180,bh,10);g.fill();g.strokeStyle='#5f8a63';g.lineWidth=2;g.stroke();
+  if(fx.length){const fx0=ox+455;g.fillStyle='#10240f';rr(fx0,by,180,bh,10);g.fill();g.strokeStyle='#5f8a63';g.lineWidth=2;g.stroke();
     if(fx.length===1){drawAlbFx(fx[0],fx0,by,180,bh,albT);text(fx[0].n,fx0+90,by+bh-12,15,'#ffe27a');}
     else fx.forEach((f,i)=>{const cx2=fx0+(i%2)*90,cy2=by+Math.floor(i/2)*100;drawAlbFx(f,cx2,cy2,90,100,albT+i*17);fitText(f.n,cx2+45,cy2+91,12,84,'#ffe27a');});}
-  e.stats.forEach((l,i)=>fitText(l,270,318+i*21,15,365,'#f2f2e0','left'));
-  text('Hoạt ảnh',650,100,15,'#ffe27a','left');
-  e.anims.forEach((a,i)=>chip(650,112+i*29,225,26,a.n,albAn===i,()=>{albAn=i;albT=0;}));
+  e.stats.forEach((l,i)=>fitText(l,ox+270,318+i*21,15,365,'#f2f2e0','left'));
+  text('Hoạt ảnh',ox+650,100,15,'#ffe27a','left');
+  e.anims.forEach((a,i)=>chip(ox+650,112+i*29,225,26,a.n,albAn===i,()=>{albAn=i;albT=0;}));
   btn(20,530,130,50,'Quay lại',()=>{scene='menu'},'#cfd8c8');}
 

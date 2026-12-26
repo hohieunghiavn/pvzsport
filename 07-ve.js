@@ -6,7 +6,12 @@ function goldBallV(x,y,r,a){g.save();g.translate(x,y);g.rotate(a||0);g.fillStyle
   g.strokeStyle='#c98a0a';g.lineWidth=2;g.stroke();g.fillStyle='#b8780a';g.beginPath();
   for(let i=0;i<5;i++){const t=i*Math.PI*2/5-Math.PI/2;g.lineTo(Math.cos(t)*r*.45,Math.sin(t)*r*.45);}g.closePath();g.fill();g.restore();}
 function inRect(x,y,a,b,w,h){return x>=a&&x<=a+w&&y>=b&&y<=b+h}
-function btn(x,y,w,h,label,fn,col){g.fillStyle=col||'#e9c747';rr(x,y,w,h,12);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();
+function btn(x,y,w,h,label,fn,col){
+  g.save();
+  g.fillStyle='rgba(0,0,0,.32)';rr(x,y+4,w,h,12);g.fill();
+  g.fillStyle=col||'#e9c747';rr(x,y,w,h,12);g.fill();
+  g.strokeStyle='rgba(255,255,255,.92)';g.lineWidth=3;g.stroke();
+  g.restore();
   text(label,x+w/2,y+h/2,Math.min(26,h*.4),'#222');btns.push({x,y,w,h,fn});}
 
 function drawRedCardBtn(x,y,w,h,active){
@@ -198,7 +203,8 @@ function drawWorld(){
     for(const m of mowers)if(m.row===r&&!m.run)drawMower(m);
     for(const p of pl)if(p.row===r&&p.k==='cap')drawAura(p);
     for(const p of pl)if(p.row===r){drawPlayer(p.k,p.col*CELL+50,TOP+r*CELL+55,FIELD_S,p);
-      g.fillStyle='#333';g.fillRect(p.col*CELL+25,TOP+r*CELL+92,50,5);g.fillStyle='#48d348';g.fillRect(p.col*CELL+25,TOP+r*CELL+92,50*Math.max(0,p.hp/PL[p.k].hp),5);}
+      g.fillStyle='#333';g.fillRect(p.col*CELL+25,TOP+r*CELL+92,50,5);g.fillStyle='#48d348';g.fillRect(p.col*CELL+25,TOP+r*CELL+92,50*Math.max(0,p.hp/PL[p.k].hp),5);
+      if(p.ycT>0){g.fillStyle='#ffdf3a';rr(p.col*CELL+68,TOP+r*CELL+10,10,14,2);g.fill();g.strokeStyle='#b8860b';g.lineWidth=1.2;g.stroke();}}
     for(const z of zs)if(z.row===r)drawZ(z);for(const m of mowers)if(m.row===r&&m.run)drawMower(m);
     if(isagi&&isaRow()===r)drawIsagi();}
   drawIsaFx();
@@ -220,69 +226,93 @@ function drawWorld(){
 
 function drawBar(){
   if(ok(SP.bn))g.drawImage(SP.bn,0,0,W,TOP);else{g.fillStyle='#4a3018';g.fillRect(0,0,W,TOP);g.fillStyle='#7a4f27';g.fillRect(0,78,W,16);g.fillStyle='#5b3a1c';g.fillRect(0,94,W,6);}
-  const sw=slotW(),bw=sw-4,mx=bw/2;
-  vis().forEach((k,i)=>{const x=10+i*sw,d=PL[k],on=!removeMode&&sel===k;
-    g.fillStyle=on?'#ffe27a':'#d9cfa8';rr(x,6,bw,88,8);g.fill();g.strokeStyle=on?'#fff':'#7a6a3a';g.lineWidth=3;g.stroke();
-    const ic=sw<70?.36:.42;   // cầu thủ trên thanh: thu nhỏ theo độ rộng ô để không tràn khỏi thẻ
-    if(k==='isa')drawIsagi({x:x+mx,y:42,s:ic,icon:true});else drawPlayer(k,x+mx,42,ic,null);
-    goldBall(x+mx-19,82,7);text(d.cost,x+mx-6,82,15,'#222','left');
-    if(gold<d.cost){g.fillStyle='rgba(0,0,0,.3)';rr(x,6,bw,88,8);g.fill();}
-    if(cds[k]>0){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+2,8,bw-4,84*cds[k]/d.cd);text(Math.ceil(cds[k]/60)+'s',x+mx,50,sw<70?15:18);}});
-  goldBall(542,26,13);text(gold,560,26,22,'#fff','left');
-  text(endless?'Đ'+wave:LS[lv],532,62,15,'#fff','left');
-  g.fillStyle='#222';g.fillRect(566,56,86,12);g.fillStyle='#e74747';g.fillRect(566,56,86*Math.min(1,killed/curL().n),12);
+  const sw=slotW(),bw=sw-6,mx=bw/2;
+  vis().forEach((k,i)=>{const x=10+i*sw,d=PL[k],on=!removeMode&&sel===k,can=gold>=d.cost;
+    g.fillStyle='rgba(0,0,0,.28)';rr(x,9,bw,86,9);g.fill();
+    g.fillStyle=on?'#ffe27a':'#dfd4b0';rr(x,6,bw,86,9);g.fill();
+    g.strokeStyle=on?'#fff':'#7a6a3a';g.lineWidth=on?3.5:2.5;g.stroke();
+    const ic=sw<70?.38:sw<80?.43:.46;   // cầu thủ trên thanh: tỉ lệ theo độ rộng thẻ để cân đối và rõ mặt
+    if(k==='isa')drawIsagi({x:x+mx,y:40,s:ic,icon:true});else drawPlayer(k,x+mx,40,ic,null);
+    // dải giá tiền dưới đáy thẻ giúp số vàng rõ nét hơn
+    g.fillStyle='rgba(0,0,0,.14)';rr(x+4,69,bw-8,19,5);g.fill();
+    goldBall(x+mx-19,78,7.5);text(d.cost,x+mx-7,79,15,can?'#1e1e1e':'#8a2a20','left');
+    if(!can){g.fillStyle='rgba(0,0,0,.28)';rr(x,6,bw,86,9);g.fill();}
+    if(cds[k]>0){g.fillStyle='rgba(0,0,0,.58)';rr(x+2,8,bw-4,82*cds[k]/d.cd,6);g.fill();text(Math.ceil(cds[k]/60)+'s',x+mx,48,sw<70?15:18,'#fff');}});
+  const BX=W-242;
+  // Khung hiển thị Bóng vàng + Tiến độ đợt
+  g.fillStyle='rgba(20,12,4,.5)';rr(BX-166,14,154,68,9);g.fill();
+  g.strokeStyle='rgba(255,223,107,.45)';g.lineWidth=2;g.stroke();
+  goldBall(BX-140,34,13);text(gold,BX-120,34,22,'#ffe98a','left');
+  text(endless?'Đ'+wave:LS[lv],BX-152,64,14,'#fff','left');
+  g.fillStyle='rgba(0,0,0,.55)';rr(BX-116,58,92,12,5);g.fill();
+  const pr=Math.min(1,killed/curL().n);
+  if(pr>0){g.fillStyle='#e74747';rr(BX-116,58,92*pr,12,5);g.fill();}
 
   // 1. Nút Thẻ Đỏ - đuổi/gỡ cầu thủ
-  drawRedCardBtn(660,14,54,68,removeMode);
+  drawRedCardBtn(BX,14,54,68,removeMode);
 
   // 2. Nút Âm thanh
-  g.fillStyle='#456b49';rr(720,14,48,68,8);g.fill();text(muted?'🔇':'🔊',744,48,20);
+  g.fillStyle='#3d6141';rr(BX+60,14,48,68,8);g.fill();g.strokeStyle='rgba(201,166,107,.75)';g.lineWidth=2;g.stroke();text(muted?'🔇':'🔊',BX+84,48,21);
 
   // 3. Nút Chơi lại
-  g.fillStyle='#456b49';rr(774,14,48,68,8);g.fill();text('↻',798,48,24,'#fff');
+  g.fillStyle='#3d6141';rr(BX+114,14,48,68,8);g.fill();g.strokeStyle='rgba(201,166,107,.75)';g.lineWidth=2;g.stroke();text('↻',BX+138,48,25,'#fff');
 
   // 4. Nút Tạm dừng / Tiếp tục
-  g.fillStyle=paused?'#e8bc35':'#456b49';rr(828,14,62,68,8);g.fill();text(paused?'▶':'⏸',859,48,24,paused?'#222':'#fff');
+  g.fillStyle=paused?'#e8bc35':'#3d6141';rr(BX+168,14,62,68,8);g.fill();g.strokeStyle=paused?'#fff':'rgba(201,166,107,.75)';g.lineWidth=2;g.stroke();text(paused?'▶':'⏸',BX+199,48,25,paused?'#222':'#fff');
 }
 
 function overlay(a){g.fillStyle='rgba(0,0,0,'+a+')';g.fillRect(0,0,W,H);}
 function drawPlay(){
   drawWorld();drawBar();drawIsaHud();
-  if(noticeT>0&&scene==='play'){g.fillStyle='rgba(0,0,0,.7)';rr(280,108,340,40,8);g.fill();text(notice,450,128,18);}
+  const CX=W/2;
+  if(noticeT>0&&scene==='play'){g.font='bold 18px Arial';const nw=Math.max(300,Math.min(W-80,g.measureText(notice).width+48));
+    g.globalAlpha=Math.min(1,noticeT/20);
+    g.fillStyle='rgba(15,25,15,.82)';rr(CX-nw/2,108,nw,40,10);g.fill();
+    g.strokeStyle='rgba(255,226,122,.7)';g.lineWidth=2;g.stroke();
+    text(notice,CX,128,18,'#fff');g.globalAlpha=1;}
   if(paused&&scene==='play'){
     overlay(.65);
-    text('TẠM DỪNG',450,185,46,'#fff');
-    btn(300,240,300,62,'Tiếp tục',()=>{paused=false;},'#79c850');
-    btn(300,316,300,58,endless?'Chơi lại vô tận':'Chơi lại màn này',()=>{start(lv,endless);},'#e9c747');
-    btn(300,388,300,58,endless?'Về menu':'Chọn màn / Menu',()=>{if(endless)saveEndless();paused=false;scene=endless?'menu':'levels';},'#cfd8c8');
-    audioBtns(458);
-    if(endless)text('Tiến độ vô tận đã tự động lưu',450,524,14,'#a8e6a3');
+    text('TẠM DỪNG',CX,178,48,'#ffe27a');
+    btn(CX-155,232,310,60,'Tiếp tục',()=>{paused=false;},'#79c850');
+    btn(CX-155,306,310,56,endless?'Chơi lại vô tận':'Chơi lại màn này',()=>{start(lv,endless);},'#e9c747');
+    btn(CX-155,376,310,56,endless?'Về menu':'Chọn màn / Menu',()=>{if(endless)saveEndless();paused=false;scene=endless?'menu':'levels';},'#cfd8c8');
+    audioBtns(452);
+    if(endless)text('Tiến độ vô tận đã tự động lưu',CX,522,14,'#a8e6a3');
   }
-  if(scene==='win'){overlay(.7);text(lv===5?'VÔ ĐỊCH!':'CHIẾN THẮNG!',450,220,50,'#ffe27a');text('Zombie đã hạ: '+killed,450,275,24);
-    if(lv<5)btn(300,320,300,70,'Tiếp: '+LN[lv+1],()=>start(lv+1));btn(300,405,300,60,'Chọn màn',()=>{scene='levels'},'#cfd8c8');}
-  if(scene==='lose'){overlay(.75);text('THUA RỒI!',450,220,50,'#ff8a7a');text(endless?'Vô tận: vượt qua '+(wave-1)+' đợt · Kỷ lục '+(sv.best||0)+' đợt':'Zombie đã vào khung thành',450,275,24);
-    btn(300,320,300,70,'Chơi lại',()=>start(lv,endless));btn(300,405,300,60,endless?'Về menu':'Chọn màn',()=>{scene=endless?'menu':'levels'},'#cfd8c8');}}
+  if(scene==='win'){overlay(.7);text(lv===5?'VÔ ĐỊCH!':'CHIẾN THẮNG!',CX,215,52,'#ffe27a');text('Zombie đã hạ: '+killed,CX,270,24,'#f0f5e6');
+    if(lv<5)btn(CX-155,318,310,66,'Tiếp: '+LN[lv+1],()=>start(lv+1));btn(CX-155,398,310,58,'Chọn màn',()=>{scene='levels'},'#cfd8c8');}
+  if(scene==='lose'){overlay(.75);text('THUA RỒI!',CX,215,52,'#ff8a7a');text(endless?'Vô tận: vượt qua '+(wave-1)+' đợt · Kỷ lục '+(sv.best||0)+' đợt':'Zombie đã vào khung thành',CX,270,24,'#f0f5e6');
+    btn(CX-155,318,310,66,'Chơi lại',()=>start(lv,endless));btn(CX-155,398,310,58,endless?'Về menu':'Chọn màn',()=>{scene=endless?'menu':'levels'},'#cfd8c8');}}
 
 function drawMenu(){
-  g.fillStyle='#17301c';g.fillRect(0,0,W,H);if(boardReady){g.globalAlpha=.5;g.drawImage(boardImg,0,50,W,500);g.globalAlpha=1;}
-  goldBall(450,100,40,frame*.01);text('PVZ BÓNG ĐÁ',450,185,58,'#fff');text('Bảo vệ khung thành khỏi zombie!',450,232,22,'#e9e9c8');
-  btn(350,268,200,64,'CHƠI',()=>{scene='levels'});
+  const CX=W/2;
+  g.fillStyle='#17301c';g.fillRect(0,0,W,H);if(boardReady){g.globalAlpha=.45;g.drawImage(boardImg,0,50,W,500);g.globalAlpha=1;}
+  // lớp tối nhẹ vùng giữa để tiêu đề và nút nổi bật hơn
+  const vg=g.createRadialGradient(CX,H/2,60,CX,H/2,480);vg.addColorStop(0,'rgba(10,25,12,.58)');vg.addColorStop(1,'rgba(10,25,12,.15)');
+  g.fillStyle=vg;g.fillRect(0,0,W,H);
+  goldBall(CX,98,42,frame*.01);
+  g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=10;g.shadowOffsetY=4;
+  text('PVZ BÓNG ĐÁ',CX,182,60,'#fff');g.restore();
+  text('Bảo vệ khung thành khỏi zombie!',CX,228,22,'#f2f2d0');
+  btn(CX-115,264,230,62,'CHƠI',()=>{scene='levels'});
   if(sv.endlessSave){
-    btn(240,342,205,64,'TIẾP TỤC Đ'+sv.endlessSave.wave,()=>loadEndless(),'#5fd38d');
-    btn(455,342,205,64,'VÔ TẬN MỚI',()=>start(5,true),'#7fd0ff');
+    btn(CX-215,338,208,62,'TIẾP TỤC Đ'+sv.endlessSave.wave,()=>loadEndless(),'#5fd38d');
+    btn(CX+7,338,208,62,'VÔ TẬN MỚI',()=>start(5,true),'#7fd0ff');
   }else{
-    btn(350,342,200,64,'VÔ TẬN',()=>start(5,true),'#7fd0ff');
+    btn(CX-115,338,230,62,'VÔ TẬN',()=>start(5,true),'#7fd0ff');
   }
-  btn(350,416,200,64,'ALBUM',()=>{scene='album';albTab=0;albSel=0;albAn=0;albT=0;},'#d9b6ff');
-  if(sv.best)text('Kỷ lục vô tận: '+sv.best+' đợt',450,500,16,'#e9e9c8');
-  audioBtns(520);}
+  btn(CX-115,412,230,62,'ALBUM',()=>{scene='album';albTab=0;albSel=0;albAn=0;albT=0;},'#d9b6ff');
+  if(sv.best)text('Kỷ lục vô tận: '+sv.best+' đợt',CX,496,16,'#ffe27a');
+  audioBtns(522);}
 function drawLevels(){
-  g.fillStyle='#17301c';g.fillRect(0,0,W,H);text('Chọn vòng đấu',450,110,44);
-  const UH={1:'Mở khóa: Neymar',2:'Mở khóa: Pelé',3:'Mở khóa: Myth & Endou',4:'Mở khóa: Isagi Yoichi',5:'Boss: 3 cầu thủ đen khổng lồ'};
-  for(let i=0;i<LN.length;i++){const x=70+(i%3)*260,y=190+Math.floor(i/3)*150,ok=i<sv.unlocked;
-    btn(x,y,240,120,ok?LN[i]:'🔒 '+LN[i],ok?()=>start(i):null,ok?'#e9c747':'#777');
-    if(UH[i])text(UH[i],x+120,y+100,14,ok?'#3a2d00':'#444');}
-  btn(20,520,130,56,'Quay lại',()=>{scene='menu'},'#cfd8c8');}
+  const CX=W/2,OX=CX-450;
+  g.fillStyle='#17301c';g.fillRect(0,0,W,H);text('Chọn vòng đấu',CX,102,46,'#ffe27a');
+  const UH={1:'Mở khóa: Neymar',2:'Mở khóa: Pelé',3:'Mở khóa: Myth & Endou',4:'Mở khóa: Isagi Yoichi',5:'Boss & Trọng tài'};
+  for(let i=0;i<LN.length;i++){const x=OX+60+(i%3)*270,y=176+Math.floor(i/3)*156,ok=i<sv.unlocked;
+    btn(x,y,246,124,ok?LN[i]:'🔒 '+LN[i],ok?()=>start(i):null,ok?'#e9c747':'#7b807a');
+    if(UH[i]){g.fillStyle=ok?'rgba(0,0,0,.13)':'rgba(0,0,0,.22)';rr(x+12,y+86,222,26,6);g.fill();
+      text(UH[i],x+123,y+99,14,ok?'#2f2400':'#e6e8e4');}}
+  btn(20,522,135,54,'Quay lại',()=>{scene='menu'},'#cfd8c8');}
 
 function draw(){
   btns=[];g.clearRect(0,0,W,H);

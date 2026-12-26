@@ -3,9 +3,9 @@
 // Hệ thống độc lập: Isagi không nằm trong mảng pl (không đứng theo ô), có tọa độ x/y riêng. Đơn vị thời gian: frame (60 = 1 giây).
 // Khung trong isagi.png: idle 0-3 | chạy 4-11 | chạy chéo 12-19 | sút thường 20-24 | Direct Shot 25-30 | kích hoạt Flow 31-36 | chạy Flow 37-44 | sút Flow 45-50 | bị thương 51-53 | chết 54-59
 const ISAGI={maxHp:500,speed:1.4,flowSpeed:2.2,dmg:3,flowDmg:4,gap:108,flowGap:72,dsDmg:10,flowDsDmg:15,dsCd:420,dsRange:330,dsSpeed:12,
-  hitRange:210,detectC:2,detectR:2,scan:15,maxEn:100,flowT:600};
-const IH={x:610,y:540,w:280,h:52};   // bảng năng lượng + nút Absolute Adaptation (góc dưới phải sân)
-function slotW(){const n=vis().length;return n>7?62:n>6?72:86}   // 7 ô cầu thủ trên thanh trên thì co hẹp lại cho vừa
+  hitRange:300,detectC:3,detectR:3,scan:15,maxEn:100,flowT:600};
+const IH={x:W-290,y:540,w:280,h:52};   // bảng năng lượng + nút Absolute Adaptation (góc dưới phải sân)
+function slotW(){const n=vis().length;return n<=8?Math.min(88,Math.floor((W-430)/n)):68}   // tận dụng chiều ngang sân 11 cột để thẻ cầu thủ rộng, dễ nhìn
 function zy(z){return TOP+z.row*CELL+50}
 function isaRow(){return Math.max(0,Math.min(ROWS-1,Math.floor((isagi.y-TOP)/CELL)))}
 const ISA_M=18;   // lề an toàn (px) giữa Isagi và ô có cầu thủ
@@ -22,7 +22,7 @@ function spawnIsagi(r,col){
   if(getPl(r,col)){sfxDeny();return say('Ô này đã có cầu thủ!');}
   if(zclear(x,y)<1){sfxDeny();return say('Ô này có zombie!');}
   gold-=d.cost;cds.isa=d.cd;
-  isagi={x,y,hp:ISAGI.maxHp,en:0,flow:0,fon:0,dir:1,t:0,atkT:60,dsT:0,tg:null,scanT:0,path:[],pathT:0,run:false,gc:null,home:{r,c:col},homing:false,vx:0,vy:0,atk:null,hit:0,dying:0};   // home: ô người chơi đặt Isagi, quay về đây khi hết zombie
+  isagi={x,y,hp:ISAGI.maxHp,en:0,flow:0,fon:0,dir:1,t:0,atkT:60,dsT:0,tg:null,scanT:0,path:[],pathT:0,run:false,gc:null,home:{r,c:col},homing:false,vx:0,vy:0,atk:null,hit:0,dying:0,ycT:0};   // home: ô người chơi đặt Isagi, quay về đây khi hết zombie
   burst(x,y,'#4aa3ff',16);sfxPlant('isa');say('Isagi Yoichi xuất hiện!');}
 function isaTouch(z){return isagi&&!isagi.dying&&isagi.x<z.x+10&&z.x-isagi.x<(z.type==='boss'?95:52)&&Math.abs(zy(z)-isagi.y)<42}
 function isaCol(){return Math.max(0,Math.min(COLS-1,Math.floor(isagi.x/CELL)))}
@@ -98,10 +98,10 @@ function moveIsagi(){const a=isagi,z=a.tg;a.vx=a.vy=0;let gl;
 function addIsagiEnergy(n){const a=isagi;if(!a||a.dying||a.flow>0)return;const was=a.en;a.en=Math.min(ISAGI.maxEn,a.en+n);if(was<ISAGI.maxEn&&a.en>=ISAGI.maxEn)sfxReady();}
 function isaHurt(z,d){const was=z.hp>0;z.hp-=d;z.hit=6;burst(z.x,zy(z),isagi&&isagi.flow>0?'#7fd0ff':'#fff',5);sfxHit(false);
   if(was&&z.hp<=0)addIsagiEnergy(z.type==='boss'?25:10);}
-function isagiNormalAttack(z){const a=isagi,fl=a.flow>0;a.dir=Math.sign(z.x-a.x)||a.dir;a.atkT=fl?ISAGI.flowGap:ISAGI.gap;a.atk={type:'kick',t:0,len:20};
-  isaFx.push({x0:a.x+a.dir*24,y0:a.y+26,x1:z.x,y1:zy(z),t:0,l:8,fl},{k:'i',x:z.x,y:zy(z),t:-8,l:16,row:fl?2:0,sc:.7});isaHurt(z,fl?ISAGI.flowDmg:ISAGI.dmg);addIsagiEnergy(5);sfxKick(fl);}
-function isagiDirectShot(z){const a=isagi,fl=a.flow>0;a.dir=Math.sign(z.x-a.x)||a.dir;a.dsT=ISAGI.dsCd;a.atk={type:'ds',t:0,len:24};
-  isaShots.push({x:a.x+a.dir*30,y:a.y,dir:a.dir,l:ISAGI.dsRange,hit:new Set(),got:false,fl,dmg:fl?ISAGI.flowDsDmg:ISAGI.dsDmg,t:0});sfxPierce();}
+function isagiNormalAttack(z){const a=isagi,fl=a.flow>0,m=a.ycT>0?.7:1;a.dir=Math.sign(z.x-a.x)||a.dir;a.atkT=fl?ISAGI.flowGap:ISAGI.gap;a.atk={type:'kick',t:0,len:20};
+  isaFx.push({x0:a.x+a.dir*24,y0:a.y+26,x1:z.x,y1:zy(z),t:0,l:8,fl},{k:'i',x:z.x,y:zy(z),t:-8,l:16,row:fl?2:0,sc:.7});isaHurt(z,(fl?ISAGI.flowDmg:ISAGI.dmg)*m);addIsagiEnergy(5);sfxKick(fl);}
+function isagiDirectShot(z){const a=isagi,fl=a.flow>0,m=a.ycT>0?.7:1;a.dir=Math.sign(z.x-a.x)||a.dir;a.dsT=ISAGI.dsCd;a.atk={type:'ds',t:0,len:24};
+  isaShots.push({x:a.x+a.dir*30,y:a.y,dir:a.dir,l:ISAGI.dsRange,hit:new Set(),got:false,fl,dmg:(fl?ISAGI.flowDsDmg:ISAGI.dsDmg)*m,t:0});sfxPierce();}
 function activateAbsoluteAdaptation(){const a=isagi;if(!a||a.dying)return;
   if(a.flow>0)return say('Đang trong Flow!');
   if(a.en<ISAGI.maxEn){sfxDeny();return say('Chưa đủ năng lượng!');}
@@ -117,7 +117,7 @@ function updateIsagi(){
   for(let i=isaFx.length-1;i>=0;i--)if(++isaFx[i].t>=isaFx[i].l)isaFx.splice(i,1);
   const a=isagi;if(!a)return;
   if(a.dying){if(--a.dying<=0)isagi=null;return;}
-  a.t++;if(a.hit>0)a.hit--;if(a.fon>0)a.fon--;if(a.dsT>0)a.dsT--;if(a.atkT>0)a.atkT--;if(a.atk&&++a.atk.t>=a.atk.len)a.atk=null;
+  a.t++;if(a.hit>0)a.hit--;if(a.fon>0)a.fon--;if(a.dsT>0)a.dsT--;if(a.atkT>0)a.atkT--;if(a.ycT>0)a.ycT--;if(a.atk&&++a.atk.t>=a.atk.len)a.atk=null;
   if(a.flow>0&&--a.flow===0)say('Hết Flow');
   if(--a.scanT<=0){a.scanT=ISAGI.scan;scanIsagiTargets();}
   moveIsagi();
@@ -146,7 +146,8 @@ function drawIsagi(o){const a=isagi,ic=o&&o.icon,x=ic?o.x:a.x,y=ic?o.y:a.y,sz=ic
     if(!ic&&a.hit>0&&!a.dying){g.globalCompositeOperation='lighter';g.globalAlpha=.35;g.drawImage(SP.is,sx,sy,100,100,-sz/2,-sz*.98,sz,sz);}}
   else{g.fillStyle='#1f4fd8';g.beginPath();g.arc(x,y,ic?16:24,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();text('11',x,y,ic?12:16,'#fff');}
   g.restore();
-  if(!ic&&!a.dying){const by=y+46;g.fillStyle='#333';g.fillRect(x-25,by,50,5);g.fillStyle=a.flow>0?'#6fd0ff':'#48d348';g.fillRect(x-25,by,50*Math.max(0,a.hp/ISAGI.maxHp),5);}}
+  if(!ic&&!a.dying){const by=y+46;g.fillStyle='#333';g.fillRect(x-25,by,50,5);g.fillStyle=a.flow>0?'#6fd0ff':'#48d348';g.fillRect(x-25,by,50*Math.max(0,a.hp/ISAGI.maxHp),5);
+    if(a.ycT>0){g.fillStyle='#ffdf3a';rr(x+14,y-46,10,14,2);g.fill();g.strokeStyle='#b8860b';g.lineWidth=1.2;g.stroke();}}}
 function drawIsaFx(){
   for(const s of isaShots){g.save();g.translate(s.x,s.y+26);if(s.dir<0)g.scale(-1,1);
     if(ok(SP.ib)){const sz=150;g.drawImage(SP.ib,(Math.floor(s.t/3)%4)*128,(s.fl?3:1)*128,128,128,-sz*.74,-sz/2,sz,sz);}   // bóng ở nửa phải ô, đuôi lửa kéo về bên trái
@@ -163,13 +164,20 @@ function drawIsaFx(){
   const a=isagi;if(a&&!a.dying&&a.tg&&a.tg.hp>0&&scene==='play'){const z=a.tg;g.fillStyle='rgba(74,163,255,.9)';   // dấu Meta Vision trên mục tiêu
     g.beginPath();g.moveTo(z.x,zy(z)-(z.type==='boss'?150:84));g.lineTo(z.x-8,zy(z)-(z.type==='boss'?166:100));g.lineTo(z.x+8,zy(z)-(z.type==='boss'?166:100));g.closePath();g.fill();}}
 function drawIsaHud(){const a=isagi;if(!a||a.dying)return;const full=a.en>=ISAGI.maxEn,fl=a.flow>0;
-  g.fillStyle='rgba(10,20,40,.6)';rr(IH.x,IH.y,IH.w,IH.h,10);g.fill();
-  text('ISAGI',IH.x+12,IH.y+13,13,'#9fd0ff','left');
-  g.fillStyle='#223';g.fillRect(IH.x+12,IH.y+24,136,12);
-  g.fillStyle=fl?'#9fe6ff':full?'#46c8ff':'#2f7ad8';g.fillRect(IH.x+12,IH.y+24,136*(fl?a.flow/ISAGI.flowT:a.en/ISAGI.maxEn),12);
-  if(full&&!fl&&frame%30<20){g.strokeStyle='#bff';g.lineWidth=2;g.strokeRect(IH.x+11,IH.y+23,138,14);}   // đầy năng lượng: viền sáng nhấp nháy
-  g.fillStyle='#223';g.fillRect(IH.x+12,IH.y+40,136,5);g.fillStyle='#ffd23d';g.fillRect(IH.x+12,IH.y+40,136*(1-a.dsT/ISAGI.dsCd),5);   // hồi chiêu Direct Shot
+  g.fillStyle='rgba(10,20,40,.78)';rr(IH.x,IH.y,IH.w,IH.h,10);g.fill();
+  g.strokeStyle=fl?'#9fe6ff':full?'#46c8ff':'rgba(159,208,255,.45)';g.lineWidth=2;g.stroke();
+  text('ISAGI',IH.x+12,IH.y+12,12,'#9fd0ff','left');
+  text(fl?'FLOW':Math.floor(a.en)+'%',IH.x+148,IH.y+12,11,fl||full?'#bff':'#9fd0ff','right');
+  g.fillStyle='rgba(0,0,0,.45)';rr(IH.x+12,IH.y+21,136,12,4);g.fill();
+  const enR=Math.max(0,Math.min(1,fl?a.flow/ISAGI.flowT:a.en/ISAGI.maxEn));
+  if(enR>0){g.fillStyle=fl?'#9fe6ff':full?'#46c8ff':'#2f7ad8';rr(IH.x+12,IH.y+21,136*enR,12,4);g.fill();}
+  if(full&&!fl&&frame%30<20){g.strokeStyle='#bff';g.lineWidth=2;rr(IH.x+11,IH.y+20,138,14,5);g.stroke();}
+  text('DS',IH.x+12,IH.y+42,9,'#ffd23d','left');
+  const dsR=Math.max(0,Math.min(1,1-a.dsT/ISAGI.dsCd));
+  g.fillStyle='rgba(0,0,0,.45)';rr(IH.x+30,IH.y+39,118,6,3);g.fill();
+  if(dsR>0){g.fillStyle=dsR>=1?'#ffe97a':'#e8b82c';rr(IH.x+30,IH.y+39,118*dsR,6,3);g.fill();}
   const bx=IH.x+158,by=IH.y+6,bw=IH.w-164,bh=IH.h-12;
-  g.fillStyle=fl?'#3a6ea8':full?'#46c8ff':'#556';rr(bx,by,bw,bh,8);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
-  text(fl?'FLOW '+Math.ceil(a.flow/60)+'s':'FLOW',bx+bw/2,by+bh/2,16,full||fl?'#fff':'#aab');}
+  g.fillStyle=fl?'#3a6ea8':full?'#2aaee8':'#455061';rr(bx,by,bw,bh,8);g.fill();
+  g.strokeStyle=full||fl?'#fff':'rgba(255,255,255,.45)';g.lineWidth=2;g.stroke();
+  text(fl?'FLOW '+Math.ceil(a.flow/60)+'s':'FLOW',bx+bw/2,by+bh/2,16,full||fl?'#fff':'#bbc6d4');}
 

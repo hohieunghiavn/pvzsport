@@ -1,11 +1,11 @@
 // Chế độ vô tận: cấu hình đợt, độ khó, chuyển đợt
 // ===== CHẾ ĐỘ VÔ TẬN =====
 // Hết một đợt thì đợt kế tiếp xuất hiện NGAY TRÊN tình hình đang chơi (cầu thủ, bóng vàng, hồi chiêu, Isagi, hộ vệ đều giữ nguyên). Đợt càng sau càng khó.
-function waveCfg(w){const boss=w%5===0?Math.min(6,1+Math.floor(w/10)):0,ref=w>=4?Math.min(5,Math.floor((w-2)/2)):0,n0=Math.min(60,5+Math.floor(w*3)),rest=Math.max(0,n0-boss-ref);
-  const cone=Math.round(rest*Math.min(.4,.06*w)),bucket=Math.round(rest*Math.max(0,Math.min(.45,.045*w-.02))),nor=Math.max(0,rest-cone-bucket);
-  return{n:nor+cone+bucket+boss+ref,gap:Math.max(110,640-w*38),c:[nor,cone,bucket,boss,ref]};}   // số zombie tăng, sinh dày hơn, nón/xô nhiều hơn, trọng tài từ đợt 4, boss mỗi 5 đợt
+function waveCfg(w){const boss=w>=3&&w%3===0?Math.min(8,1+Math.floor(w/6)):0,ref=w>=3?Math.min(10,Math.floor(w*.8)):0,n0=Math.min(80,7+Math.floor(w*4)),rest=Math.max(0,n0-boss-ref);
+  const cone=Math.round(rest*Math.min(.42,.07*w)),bucket=Math.round(rest*Math.max(0,Math.min(.48,.055*w-.01))),nor=Math.max(0,rest-cone-bucket);
+  return{n:nor+cone+bucket+boss+ref,gap:Math.max(75,580-w*42),c:[nor,cone,bucket,boss,ref]};}   // số zombie tăng mạnh, sinh dày hơn, trọng tài & boss xuất hiện từ đợt 3
 function curL(){return endless?waveCfg(wave):LV[lv]}
-function waveMul(){return endless?{hp:Math.min(3,1+.06*(wave-1)),sp:Math.min(1.6,1+.015*(wave-1))}:{hp:1,sp:1}}   // zombie trâu hơn và nhanh hơn theo đợt
+function waveMul(){return endless?{hp:Math.min(4,1+.09*(wave-1)),sp:Math.min(1.8,1+.025*(wave-1))}:{hp:1,sp:1}}   // zombie trâu hơn và nhanh hơn rõ rệt theo đợt
 function nextWave(){sv.best=Math.max(sv.best||0,wave);save();wave++;spawned=0;killed=0;bigDone=false;zq=makeQueue(curL());spawnT=300;saveEndless();say('Đợt '+wave+' sắp tới! (Đã lưu)');whistle();}
 function saveEndless(){
   if(!endless||scene!=='play')return;
@@ -13,11 +13,11 @@ function saveEndless(){
     wave,lv,gold,sel,frame,skyT,spawnT,spawned,killed,bigDone,
     cds:Object.assign({},cds),
     zq:zq.slice(),
-    pl:pl.filter(p=>p.hp>0).map(p=>({k:p.k,row:p.row,col:p.col,hp:p.hp,t:p.t,anim:p.anim,hit:p.hit,pop:p.pop,fuse:p.fuse,gcd:p.gcd||0,gh:p.gh||0})),
+    pl:pl.filter(p=>p.hp>0).map(p=>({k:p.k,row:p.row,col:p.col,hp:p.hp,t:p.t,anim:p.anim,hit:p.hit,pop:p.pop,fuse:p.fuse,gcd:p.gcd||0,gh:p.gh||0,ycT:p.ycT||0})),
     zs:zs.filter(z=>z.hp>0).map(z=>({row:z.row,x:z.x,hp:z.hp,max:z.max,type:z.type,sp:z.sp,bite:z.bite||0,slow:z.slow||0,hit:z.hit||0,ph:z.ph,stun:z.stun||0,eat:!!z.eat,chargeCd:z.chargeCd||0,chargeT:z.chargeT||0,whistleT:z.whistleT||0,kbT:z.kbT||0})),
     mowers:mowers.map(m=>({row:m.row,x:m.x,run:m.run,t:m.t})),
     balls:balls.map(b=>({x:b.x,y:b.y,ty:b.ty,t:b.t,life:b.life,fall:b.fall})),
-    isagi:isagi&&!isagi.dying?{x:isagi.x,y:isagi.y,hp:isagi.hp,en:isagi.en,flow:isagi.flow,fon:isagi.fon,dir:isagi.dir,t:isagi.t,atkT:isagi.atkT,dsT:isagi.dsT,home:isagi.home,homing:!!isagi.homing}:null
+    isagi:isagi&&!isagi.dying?{x:isagi.x,y:isagi.y,hp:isagi.hp,en:isagi.en,flow:isagi.flow,fon:isagi.fon,dir:isagi.dir,t:isagi.t,atkT:isagi.atkT,dsT:isagi.dsT,home:isagi.home,homing:!!isagi.homing,ycT:isagi.ycT||0}:null
   };
   save();
 }

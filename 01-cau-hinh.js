@@ -1,6 +1,6 @@
 // Cấu hình: dữ liệu cầu thủ, zombie, vòng đấu, spritesheet, lưu trữ, âm thanh
 // ===== CẤU HÌNH =====
-const W=900,H=600,ROWS=5,COLS=9,CELL=100,TOP=100;
+const W=1100,H=600,ROWS=5,COLS=11,CELL=100,TOP=100;
 const c=document.getElementById('c'),g=c.getContext('2d');
 function resize(){const r=c.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);
   c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);g.setTransform(c.width/W,0,0,c.height/H,0,0);}
@@ -35,8 +35,8 @@ const LN=['Vòng bảng','Vòng 1/16','Vòng 1/8','Tứ kết','Bán kết','Chu
 const ZT={n:{hp:14,sp:.34},cone:{hp:30,sp:.34},bucket:{hp:60,sp:.30},boss:{hp:170,sp:.21},ref:{hp:110,sp:.26}};   // boss = cầu thủ đen khổng lồ (màn 6), ref = Trọng tài (từ Tứ kết)
 // Màn chơi: n = số zombie, gap = khoảng cách sinh (frame), c = [thường, nón, xô, boss, trọng tài]
 const LV=[{n:7,gap:672,mix:[1,0,0],c:[7,0,0]},{n:9,gap:676,mix:[.9,.1,0],c:[8,1,0]},{n:13,gap:518,mix:[.7,.2,.1],c:[10,2,1]},
-          {n:19,gap:350,mix:[.6,.3,.1],c:[10,5,2,0,2]},{n:24,gap:389,mix:[.5,.27,.23],c:[11,6,5,0,2]},
-          {n:19,gap:340,mix:[.4,.25,.2],c:[7,3,3,3,3]}];
+          {n:21,gap:350,mix:[.6,.3,.1],c:[10,5,2,0,4]},{n:27,gap:389,mix:[.5,.27,.23],c:[11,6,5,0,5]},
+          {n:22,gap:340,mix:[.4,.25,.2],c:[7,3,3,3,6]}];
 
 // ===== LƯU TRỮ =====
 function load(){try{return JSON.parse(localStorage.getItem('pvzbd')||'{}')}catch(e){return{}}}
@@ -111,8 +111,8 @@ function musicUpdate(){
   }
 }
 function audioBtns(y){
-  btn(300,y,145,48,'Nhạc: '+(musicOn?'Bật':'Tắt'),()=>{musicOn=!musicOn;sv.mus=musicOn;save();},'#cfd8c8');
-  btn(455,y,145,48,'Tiếng: '+(sfxOn?'Bật':'Tắt'),()=>{sfxOn=!sfxOn;sv.sfx=sfxOn;save();},'#cfd8c8');}
+  btn(W/2-150,y,145,48,'Nhạc: '+(musicOn?'Bật':'Tắt'),()=>{musicOn=!musicOn;sv.mus=musicOn;save();},'#cfd8c8');
+  btn(W/2+5,y,145,48,'Tiếng: '+(sfxOn?'Bật':'Tắt'),()=>{sfxOn=!sfxOn;sv.sfx=sfxOn;save();},'#cfd8c8');}
 function whistle(){
   snd(2850,0.14,'sine',0.08,120);
   setTimeout(()=>snd(2950,0.18,'sine',0.08,-80),90);
